@@ -11,10 +11,10 @@ import socketio
 from app.config import settings
 from app.database import init_db, close_db, AsyncSessionLocal
 from app.routers import (
-    auth_router, families_router, shopping_router,
+    auth_router, families_router, family_invites_router, shopping_router,
     expenses_router, incomes_router, currencies_router,
     chores_router, products_router, trips_router, users_router,
-    export_router, admin_router, todos_router
+    export_router, admin_router, todos_router, ai_router
 )
 from app.socket.handlers import sio, register_socket_handlers
 from app.scheduler import start_scheduler, shutdown_scheduler
@@ -81,6 +81,7 @@ api_prefix = "/api/v1"
 
 app.include_router(auth_router, prefix=api_prefix)
 app.include_router(families_router, prefix=api_prefix)
+app.include_router(family_invites_router, prefix=api_prefix)
 app.include_router(shopping_router, prefix=api_prefix)
 app.include_router(expenses_router, prefix=api_prefix)
 app.include_router(incomes_router, prefix=api_prefix)
@@ -92,6 +93,7 @@ app.include_router(users_router, prefix=api_prefix)
 app.include_router(export_router, prefix=api_prefix)
 app.include_router(admin_router, prefix=api_prefix)
 app.include_router(todos_router, prefix=api_prefix)
+app.include_router(ai_router, prefix=api_prefix)
 
 
 # Health check endpoint

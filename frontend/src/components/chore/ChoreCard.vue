@@ -24,7 +24,7 @@ interface Props {
 const props = defineProps<Props>()
 
 const emit = defineEmits<{
-  (e: 'complete', choreId: number): void
+  (e: 'complete', choreId: number): Promise<boolean> | boolean | void
   (e: 'start', choreId: number): void
   (e: 'delete', choreId: number): void
   (e: 'click', chore: Chore): void
@@ -54,20 +54,24 @@ const isDueToday = computed(() => {
 
 async function handleComplete() {
   if (isCompleting.value) return
-  
+
   isCompleting.value = true
-  showPointsAnimation.value = true
-  
-  // Wait for animation to start
-  await new Promise(resolve => setTimeout(resolve, 100))
-  
-  emit('complete', props.chore.id)
-  
-  // Hide animation after it completes
-  setTimeout(() => {
-    showPointsAnimation.value = false
-    isCompleting.value = false
-  }, 800)
+
+  try {
+    const result = await emit('complete', props.chore.id)
+    const completed = Array.isArray(result) ? result[0] : result
+
+    if (completed) {
+      showPointsAnimation.value = true
+      setTimeout(() => {
+        showPointsAnimation.value = false
+      }, 800)
+    }
+  } finally {
+    setTimeout(() => {
+      isCompleting.value = false
+    }, 150)
+  }
 }
 
 function handleStart() {

@@ -56,6 +56,9 @@ class AuthResponse(BaseModel):
     refresh_token: str
     token_type: str = "bearer"
     user: UserResponse
+    # Backward-compatible convenience fields for older clients/tests.
+    username: Optional[str] = None
+    email: Optional[str] = None
 
 
 class TokenData(BaseModel):

@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  购物清单 · 家庭记账 · 家务奖励 · 钻石商城 · 旅行预算
+  购物清单 · 家庭记账 · 家务奖励 · 钻石商城 · 旅行预算 · AI Agent
 </p>
 
 <p align="center">
@@ -18,15 +18,17 @@
   <img src="https://img.shields.io/badge/backend-FastAPI-009688" alt="Backend">
   <img src="https://img.shields.io/badge/database-PostgreSQL-336791" alt="Database">
   <img src="https://img.shields.io/badge/deploy-Docker%20Compose-2496ED" alt="Docker Compose">
+  <img src="https://img.shields.io/badge/version-v2.0.0-purple" alt="Version">
   <img src="https://img.shields.io/github/v/release/LixinLi15678/family-hub-public?display_name=tag" alt="Release">
 </p>
 
 > 轻量、自托管、适合家庭成员共同使用的协作式生活管理应用。
 >
-> 支持购物清单、家庭记账、家务奖励、钻石商城、旅行预算等模块，适合 2-5 人家庭在局域网或自建服务器中长期使用。
+> 支持购物清单、家庭记账、家务奖励、钻石商城、旅行预算、AI Agent 等模块，适合 2-5 人家庭在局域网或自建服务器中长期使用。
 
 ## 快速导航
 
+- [📌 当前版本](#当前版本)
 - [✨ 项目亮点](#项目简介)
 - [🚀 快速开始](#快速开始)
 - [🧩 功能概览](#功能概览)
@@ -37,6 +39,22 @@
 - [⭐ Star History](#star-history)
 
 ---
+
+## 当前版本
+
+**v2.0.0 — AI Agent 版本**
+
+本版本新增“糯米团子饲养员”AI Agent：
+
+- 通过 OpenRouter 在后端调用模型，API Key 不暴露给前端
+- 后端维护 `backend/app/prompts/family_hub_agent.md` 作为 Agent Instructions，每次调用模型时作为 system prompt 注入，让模型明确自己是 Family Hub 操作代理而非普通聊天机器人
+- 支持自然语言聊天、家庭账务问答、记账意图解析与关键词支出汇总查询
+- 支出写入采用确认优先流程：AI 只生成提案，用户确认后才写入
+- 长期记忆存储在后端数据库，浏览器聊天会话刷新后清空
+- 前端新增可拖动悬浮聊天入口与聊天面板
+
+---
+
 ## 项目简介
 
 Family Hub 是一个围绕家庭日常协作设计的全栈应用，适合自托管部署，供 2-5 位家庭成员共同使用。
@@ -48,6 +66,7 @@ Family Hub 是一个围绕家庭日常协作设计的全栈应用，适合自托
 - **家务管理**：支持任务看板、重复任务、钻石奖励
 - **钻石商城**：支持奖励兑换、商品上架、购买记录
 - **旅行预算**：支持预算规划、支出跟踪与汇总
+- **AI Agent（v2.0）**：糯米团子饲养员，支持自然语言记账、注意事项/待办与日常问答
 
 项目采用前后端分离架构：
 
@@ -67,6 +86,7 @@ Family Hub 是一个围绕家庭日常协作设计的全栈应用，适合自托
 | 🧹 家务管理 | 任务看板、重复任务、奖励机制 | ✅ 可用 |
 | 🎁 钻石商城 | 商品兑换、记录管理、奖励消费 | ✅ 可用 |
 | ✈️ 旅行预算 | 预算规划、支出追踪、汇总统计 | ✅ 可用 |
+| 🤖 AI Agent | OpenRouter 驱动的糯米团子饲养员，自然语言记账、待办/注意事项与日常问答 | ✅ v2.0 |
 
 ### 钻石与等级说明
 
@@ -194,6 +214,12 @@ cd family-hub
 cat > .env << 'EOF'
 DB_PASSWORD=your-db-password
 JWT_SECRET_KEY=your-random-secret-key
+
+# AI Agent (OpenRouter) — v2.0+
+OPENROUTER_API_KEY=your-openrouter-api-key
+OPENROUTER_BASE_URL=https://openrouter.ai/api/v1
+AI_AGENT_MODEL=minimax/minimax-m2.5:free
+AI_AGENT_FALLBACK_MODELS='["tencent/hy3-preview:free","nvidia/nemotron-3-super-120b-a12b:free"]'
 EOF
 ```
 
@@ -204,6 +230,10 @@ openssl rand -hex 32
 ```
 
 > 注意：如果数据库卷已经存在，后续修改 `DB_PASSWORD` 时要确保和数据库当前密码保持一致，否则后端将无法连接数据库。
+>
+> AI Agent 的 `OPENROUTER_API_KEY` 只应配置在后端 `.env` 中，不能写入前端环境变量或浏览器代码。
+>
+> AI Agent 的行为说明维护在 `backend/app/prompts/family_hub_agent.md`。如果后续要调整“糯米团子饲养员”的职责、可用能力、确认规则或示例问法，优先修改这份说明，而不是在代码里堆固定句式。
 
 ### 3）构建前端
 

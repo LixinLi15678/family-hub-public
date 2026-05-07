@@ -18,7 +18,7 @@ class Settings(BaseSettings):
     
     # Application
     APP_NAME: str = "Family Hub"
-    APP_VERSION: str = "1.0.0"
+    APP_VERSION: str = "2.0.0"
     DEBUG: bool = False
     
     # Server
@@ -49,6 +49,12 @@ class Settings(BaseSettings):
     UPLOAD_DIR: str = "/data/uploads"
     UPLOAD_PUBLIC_BASE_URL: str = "/uploads"
     UPLOAD_MAX_BYTES: int = 10 * 1024 * 1024  # 10MB
+
+    # AI Agent (OpenRouter)
+    OPENROUTER_API_KEY: str = ""
+    OPENROUTER_BASE_URL: str = "https://openrouter.ai/api/v1"
+    AI_AGENT_MODEL: str = "minimax/minimax-m2.5:free"
+    AI_AGENT_FALLBACK_MODELS: list[str] = ["tencent/hy3-preview:free", "nvidia/nemotron-3-super-120b-a12b:free"]
 
 
 @lru_cache()

@@ -2,11 +2,13 @@
 import { computed } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useUIStore } from '@/stores/ui'
+import { useAiAgentStore } from '@/stores/aiAgent'
 import AppHeader from '@/components/layout/AppHeader.vue'
 import AppSidebar from '@/components/layout/AppSidebar.vue'
 import BottomNav from '@/components/layout/BottomNav.vue'
 import ToastContainer from '@/components/common/ToastContainer.vue'
 import ModalHost from '@/components/common/ModalHost.vue'
+import AiAgentFloatingBall from '@/components/ai/AiAgentFloatingBall.vue'
 
 interface Props {
   showBack?: boolean
@@ -21,11 +23,14 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 const uiStore = useUIStore()
+const aiStore = useAiAgentStore()
 const { isSidebarCollapsed } = storeToRefs(uiStore)
+const { isOpen: isAiOpen } = storeToRefs(aiStore)
 
 const mainClass = computed(() => [
   'default-layout__main',
   {
+    'default-layout__main--ai-open': isAiOpen.value,
     'default-layout__main--collapsed': isSidebarCollapsed.value,
     'default-layout__main--no-padding': props.noPadding,
   },
@@ -44,9 +49,10 @@ const mainClass = computed(() => [
       </main>
     </div>
     
-    <BottomNav />
+    <BottomNav v-if="!isAiOpen" />
     <ToastContainer />
     <ModalHost />
+    <AiAgentFloatingBall />
   </div>
 </template>
 

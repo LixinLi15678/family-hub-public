@@ -1,0 +1,160 @@
+/**
+ * AI Agent store — in-memory only.
+ * Chat history is intentionally NOT persisted to localStorage/sessionStorage.
+ * The session is ephemeral: closing the tab or refreshing the page resets it.
+ */
+import { ref } from 'vue'
+import { defineStore } from 'pinia'
+import { aiAgentApi } from '@/utils/api'
+import type { AiChatMessage, AiExpenseProposal } from '@/types'
+
+export const useAiAgentStore = defineStore('aiAgent', () => {
+  const isOpen = ref(false)
+  const isLoading = ref(false)
+
+  /** Floating launcher position — kept in memory only, so route changes do not reset it. */
+  const ballPosition = ref<{ x: number; y: number } | null>(null)
+
+  /** Ephemeral message history — cleared on store/page reset. */
+  const messages = ref<AiChatMessage[]>([])
+
+  /** Proposal awaiting user confirmation. */
+  const pendingAction = ref<AiExpenseProposal | null>(null)
+
+  /** True while confirming (creating the expense). */
+  const isConfirming = ref(false)
+
+  /** Shown after a successful confirmation. */
+  const lastConfirmedExpenseId = ref<number | null>(null)
+
+  /** Non-blocking error to surface in the chat UI. */
+  const error = ref<string | null>(null)
+
+  // ── Panel open/close ─────────────────────────────────────────────────────
+
+  function openPanel() {
+    isOpen.value = true
+  }
+
+  function closePanel() {
+    isOpen.value = false
+  }
+
+  function togglePanel() {
+    isOpen.value = !isOpen.value
+  }
+
+  function setBallPosition(x: number, y: number) {
+    ballPosition.value = { x, y }
+  }
+
+  // ── Chat ─────────────────────────────────────────────────────────────────
+
+  async function sendMessage(content: string) {
+    if (!content.trim() || isLoading.value) return
+
+    error.value = null
+
+    // Append user message to local history
+    messages.value = [...messages.value, { role: 'user', content }]
+
+    isLoading.value = true
+    pendingAction.value = null
+
+    try {
+      const resp = await aiAgentApi.chat(messages.value)
+      const chatResp = resp.data?.data
+
+      if (!chatResp) throw new Error('empty response')
+
+      // Append assistant reply
+      messages.value = [
+        ...messages.value,
+        { role: 'assistant', content: chatResp.reply },
+      ]
+
+      if (chatResp.pending_action) {
+        pendingAction.value = chatResp.pending_action
+      }
+    } catch (err: unknown) {
+      const msg =
+        (err as { detail?: string })?.detail ||
+        (err instanceof Error ? err.message : '消息发送失败，请稍后重试')
+      error.value = msg
+      // Remove the user message that failed so user can retry cleanly
+      messages.value = messages.value.slice(0, -1)
+    } finally {
+      isLoading.value = false
+    }
+  }
+
+  // ── Confirmation ─────────────────────────────────────────────────────────
+
+  async function confirmExpense() {
+    if (!pendingAction.value || isConfirming.value) return
+
+    isConfirming.value = true
+    error.value = null
+
+    try {
+      const resp = await aiAgentApi.confirmExpense(pendingAction.value)
+      const result = resp.data?.data
+
+      lastConfirmedExpenseId.value = result?.expense_id ?? null
+
+      // Append a confirmation message to the chat so it's visible in history
+      messages.value = [
+        ...messages.value,
+        {
+          role: 'assistant',
+          content: `✅ 支出已记录！（ID: ${result?.expense_id}）`,
+        },
+      ]
+
+      pendingAction.value = null
+    } catch (err: unknown) {
+      const msg =
+        (err as { detail?: string })?.detail ||
+        (err instanceof Error ? err.message : '支出记录失败，请重试')
+      error.value = msg
+    } finally {
+      isConfirming.value = false
+    }
+  }
+
+  function cancelExpense() {
+    pendingAction.value = null
+    messages.value = [
+      ...messages.value,
+      { role: 'assistant', content: '好的，已取消这笔支出记录～' },
+    ]
+  }
+
+  // ── Reset ────────────────────────────────────────────────────────────────
+
+  function resetSession() {
+    messages.value = []
+    pendingAction.value = null
+    error.value = null
+    lastConfirmedExpenseId.value = null
+  }
+
+  return {
+    isOpen,
+    isLoading,
+    isConfirming,
+    ballPosition,
+    messages,
+    pendingAction,
+    lastConfirmedExpenseId,
+    error,
+    openPanel,
+    closePanel,
+    togglePanel,
+    setBallPosition,
+    sendMessage,
+    confirmExpense,
+    cancelExpense,
+    resetSession,
+  }
+})

@@ -466,3 +466,103 @@ async def test_monthly_chore_creation(client: AsyncClient, auth_headers: dict, f
     assert response.status_code == 200
     data = response.json()
     assert data["data"]["recurrence"] == "monthly"
+
+
+@pytest.mark.asyncio
+async def test_assigned_chore_cannot_repeat_within_same_cycle_even_by_different_users(client: AsyncClient, auth_headers: dict, family_setup):
+    """测试指派任务允许双方完成，但同一周期内不能重复完成"""
+    await client.post(
+        "/api/v1/auth/register",
+        json={
+            "username": "othermember",
+            "email": "othermember@example.com",
+            "password": "testpassword123"
+        }
+    )
+    login_response = await client.post(
+        "/api/v1/auth/login",
+        json={
+            "email": "othermember@example.com",
+            "password": "testpassword123"
+        }
+    )
+    other_headers = {"Authorization": f"Bearer {login_response.json()['data']['access_token']}"}
+
+    me_response = await client.get("/api/v1/users/me", headers=auth_headers)
+    me_id = me_response.json()["data"]["id"]
+
+    join_response = await client.post(
+        "/api/v1/family-invites/generate",
+        headers=auth_headers
+    )
+    invite_code = join_response.json()["data"]["invite_code"]
+    await client.post(
+        f"/api/v1/family-invites/join/{invite_code}",
+        headers=other_headers
+    )
+
+    create_response = await client.post(
+        "/api/v1/chores",
+        headers=other_headers,
+        json={"name": "指派任务", "points_reward": 6, "recurrence": "daily", "assigned_to": me_id}
+    )
+    chore_id = create_response.json()["data"]["id"]
+
+    first_response = await client.post(
+        f"/api/v1/chores/{chore_id}/complete",
+        headers=other_headers
+    )
+    assert first_response.status_code == 200
+    assert first_response.json()["data"]["completed_by"] != me_id
+
+    second_response = await client.post(
+        f"/api/v1/chores/{chore_id}/complete",
+        headers=auth_headers
+    )
+    assert second_response.status_code == 400
+    assert "TA今天已完成过该任务" in second_response.json()["detail"]
+
+
+@pytest.mark.asyncio
+async def test_weekly_chore_cannot_repeat_within_same_cycle(client: AsyncClient, auth_headers: dict, family_setup):
+    """测试每周任务在同一周期内不能重复完成"""
+    create_response = await client.post(
+        "/api/v1/chores",
+        headers=auth_headers,
+        json={
+            "name": "每周任务",
+            "points_reward": 9,
+            "recurrence": "weekly",
+            "repeat_days": [1, 4]
+        }
+    )
+    chore_id = create_response.json()["data"]["id"]
+
+    first = await client.post(f"/api/v1/chores/{chore_id}/complete", headers=auth_headers)
+    assert first.status_code == 200
+
+    second = await client.post(f"/api/v1/chores/{chore_id}/complete", headers=auth_headers)
+    assert second.status_code == 400
+    assert "本轮周期内已完成过该任务" in second.json()["detail"]
+
+
+@pytest.mark.asyncio
+async def test_monthly_chore_cannot_repeat_within_same_month(client: AsyncClient, auth_headers: dict, family_setup):
+    """测试每月任务在同一月份内不能重复完成"""
+    create_response = await client.post(
+        "/api/v1/chores",
+        headers=auth_headers,
+        json={
+            "name": "每月任务",
+            "points_reward": 12,
+            "recurrence": "monthly"
+        }
+    )
+    chore_id = create_response.json()["data"]["id"]
+
+    first = await client.post(f"/api/v1/chores/{chore_id}/complete", headers=auth_headers)
+    assert first.status_code == 200
+
+    second = await client.post(f"/api/v1/chores/{chore_id}/complete", headers=auth_headers)
+    assert second.status_code == 400
+    assert "本月已完成过该任务" in second.json()["detail"]

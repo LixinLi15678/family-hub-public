@@ -570,6 +570,26 @@ export const todoApi = {
   completeTodo: (id: number) => api.post(`/todos/${id}/complete`),
 }
 
+// AI Agent API
+export const aiAgentApi = {
+  chat: (messages: { role: string; content: string }[]) =>
+    api.post('/ai-agent/chat', { messages }, { timeout: 75000 }),
+
+  confirmExpense: (proposal: {
+    amount: number
+    currency_code: string
+    category_name: string
+    description?: string | null
+    expense_date: string
+    is_big_expense: boolean
+    split_only: boolean
+    splits?: { user_id: number; share_amount: number; share_percentage?: number }[] | null
+    payer_user_id?: number | null
+  }) => api.post('/ai-agent/confirm-expense', { proposal }),
+
+  getMemories: () => api.get('/ai-agent/memories'),
+}
+
 // Admin Tools API
 export const adminApi = {
   getMemberCenter: () => api.get<{

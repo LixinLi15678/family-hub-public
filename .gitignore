@@ -25,6 +25,19 @@ build/
 .cache/
 .temp/
 node_modules/
+frontend/dist/
+frontend/node_modules/
+frontend/.env.production
+frontend/tsconfig.tsbuildinfo
+public-export/
+.venv-test/
+
+# local runtime data / backups
+backups/
+backup_*.sql
+*.sqlite
+*.sqlite3
+uploads/
 
 # gh-pages deployment files (but keep .nojekyll)
 !.nojekyll

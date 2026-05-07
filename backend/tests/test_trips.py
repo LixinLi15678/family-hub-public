@@ -605,9 +605,10 @@ async def test_get_trip_stats(client: AsyncClient, auth_headers: dict, family_se
     
     assert response.status_code == 200
     data = response.json()["data"]
-    assert data["total_budget"] == 10000
+    # Trip stats use the sum of budget rows once category budgets are configured.
+    assert data["total_budget"] == 5000
     assert data["total_spent"] == 2000
-    assert data["total_remaining"] == 8000
+    assert data["total_remaining"] == 3000
 
 
 @pytest.mark.asyncio
@@ -768,3 +769,147 @@ async def test_get_trip_stats_empty(client: AsyncClient, auth_headers: dict, fam
     data = response.json()["data"]
     assert data["total_spent"] == 0
     assert data["total_remaining"] == 5000
+
+
+@pytest.mark.asyncio
+async def test_get_trip_stats_converts_mixed_currencies(client: AsyncClient, auth_headers: dict, family_setup):
+    """测试旅行统计在多币种情况下会换算到旅行币种"""
+    start_date = date.today() + timedelta(days=7)
+
+    currencies_resp = await client.get('/api/v1/currencies', headers=auth_headers)
+    currencies = currencies_resp.json()['data']
+    cny_id = next(c['id'] for c in currencies if c['code'] == 'CNY')
+    usd_id = next(c['id'] for c in currencies if c['code'] == 'USD')
+
+    trip_response = await client.post(
+        '/api/v1/trips',
+        headers=auth_headers,
+        json={
+            'name': '多币种统计旅行',
+            'destination': '测试',
+            'start_date': str(start_date),
+            'end_date': str(start_date + timedelta(days=3)),
+            'total_budget': 1000,
+            'currency_id': cny_id,
+        }
+    )
+    trip_id = trip_response.json()['data']['id']
+
+    budget_response = await client.post(
+        f'/api/v1/trips/{trip_id}/budgets',
+        headers=auth_headers,
+        json={'category': '交通', 'budget_amount': 1000}
+    )
+    budget_id = budget_response.json()['data']['id']
+
+    await client.post(
+        f'/api/v1/trips/{trip_id}/expenses',
+        headers=auth_headers,
+        json={
+            'amount': 100,
+            'currency_id': cny_id,
+            'budget_id': budget_id,
+            'description': '高铁',
+            'expense_date': str(start_date),
+        }
+    )
+    await client.post(
+        f'/api/v1/trips/{trip_id}/expenses',
+        headers=auth_headers,
+        json={
+            'amount': 10,
+            'currency_id': usd_id,
+            'budget_id': budget_id,
+            'description': '打车',
+            'expense_date': str(start_date),
+        }
+    )
+
+    response = await client.get(f'/api/v1/trips/{trip_id}/stats', headers=auth_headers)
+    assert response.status_code == 200
+
+    data = response.json()['data']
+    assert data['total_spent'] > 100
+    assert data['by_category'][0]['actual'] > 100
+    assert data['total_remaining'] < 900
+
+
+@pytest.mark.asyncio
+async def test_split_trip_expense_updates_linked_source_amount_and_members(client: AsyncClient, auth_headers: dict, family_setup):
+    """测试旅行均摊更新后会同步 linked split-only source expense"""
+    await client.post(
+        '/api/v1/auth/register',
+        json={
+            'username': 'tripmember3',
+            'email': 'tripmember3@example.com',
+            'password': 'testpassword123'
+        }
+    )
+    login2 = await client.post(
+        '/api/v1/auth/login',
+        json={
+            'email': 'tripmember3@example.com',
+            'password': 'testpassword123'
+        }
+    )
+    headers2 = {'Authorization': f"Bearer {login2.json()['data']['access_token']}"}
+    await client.post(
+        '/api/v1/families/join',
+        headers=headers2,
+        json={'invite_code': family_setup['invite_code']}
+    )
+
+    start_date = date.today() + timedelta(days=7)
+    trip_response = await client.post(
+        '/api/v1/trips',
+        headers=auth_headers,
+        json={
+            'name': '均摊同步旅行',
+            'destination': '测试',
+            'start_date': str(start_date),
+            'end_date': str(start_date + timedelta(days=3)),
+        }
+    )
+    trip_id = trip_response.json()['data']['id']
+
+    budget_response = await client.post(
+        f'/api/v1/trips/{trip_id}/budgets',
+        headers=auth_headers,
+        json={'category': '餐饮', 'budget_amount': 500}
+    )
+    budget_id = budget_response.json()['data']['id']
+
+    members = await client.get('/api/v1/families/members', headers=auth_headers)
+    member_ids = [m['user_id'] for m in members.json()['data']]
+
+    expense_response = await client.post(
+        f'/api/v1/trips/{trip_id}/expenses',
+        headers=auth_headers,
+        json={
+            'amount': 90,
+            'budget_id': budget_id,
+            'description': '聚餐',
+            'expense_date': str(start_date),
+        }
+    )
+    expense_id = expense_response.json()['data']['id']
+
+    split_resp = await client.post(
+        f'/api/v1/trips/{trip_id}/expenses/split',
+        headers=auth_headers,
+        json={'expense_ids': [expense_id], 'split_user_ids': member_ids}
+    )
+    assert split_resp.status_code == 200
+
+    update_resp = await client.put(
+        f'/api/v1/trips/{trip_id}/expenses/{expense_id}',
+        headers=auth_headers,
+        json={'amount': 120, 'description': '聚餐升级'}
+    )
+    assert update_resp.status_code == 200
+
+    settlements = await client.get('/api/v1/expenses/stats/splits/settlements', headers=auth_headers)
+    assert settlements.status_code == 200
+    amounts = [s['amount'] for s in settlements.json()['data']]
+    # Settlement amounts are normalized to USD; the linked CNY 60 share is ~8.33 USD.
+    assert any(abs(amount - 8.33) < 0.01 for amount in amounts)

@@ -186,7 +186,9 @@ async def regenerate_invite_code(
         )
     
     result = await db.execute(
-        select(Family).where(Family.id == current_user.family_id)
+        select(Family)
+        .options(selectinload(Family.members))
+        .where(Family.id == current_user.family_id)
     )
     family = result.scalar_one_or_none()
     
@@ -208,8 +210,11 @@ async def regenerate_invite_code(
     await db.flush()
     await db.refresh(family)
     
+    response = FamilyResponse.model_validate(family)
+    response.members = [FamilyMemberResponse.model_validate(m) for m in family.members]
+
     return SuccessResponse(
-        data=FamilyResponse.model_validate(family),
+        data=response,
         message="邀请码已更新"
     )
 
