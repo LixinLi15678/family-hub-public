@@ -594,8 +594,6 @@ async function handleSubmit() {
     localStorage.setItem(LAST_DATE_KEY, date.value)
 
     uiStore.showSuccess(enableRecurring.value ? '周期支出已添加 ✓' : '支出已记录 ✓')
-    const now = new Date()
-    await expenseStore.fetchIncomeSummary(now.getFullYear(), now.getMonth() + 1)
     router.push('/expenses')
   } else {
     uiStore.showError(expenseStore.error || '保存失败')

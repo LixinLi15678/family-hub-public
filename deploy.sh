@@ -3,6 +3,8 @@
 # Family Hub - self-hosted deployment script
 # ============================================
 
+APP_VERSION="2.0.0"
+
 set -e  # 遇到错误立即退出
 
 # 颜色定义
@@ -51,6 +53,7 @@ else
     echo -e "${BLUE}║     🏠 Family Hub deployment script               ║${NC}"
 fi
 echo -e "${BLUE}╚══════════════════════════════════════════╝${NC}"
+echo -e "${BLUE}Version: v${APP_VERSION}${NC}"
 echo ""
 
 # ============================================
@@ -181,6 +184,10 @@ if [ ! -f ".env" ]; then
     cat > .env << EOF
 DB_PASSWORD=${DB_PASSWORD}
 JWT_SECRET_KEY=${JWT_KEY}
+OPENROUTER_API_KEY=
+OPENROUTER_BASE_URL=https://openrouter.ai/api/v1
+AI_AGENT_MODEL=minimax/minimax-m2.5:free
+AI_AGENT_FALLBACK_MODELS='["tencent/hy3-preview:free","nvidia/nemotron-3-super-120b-a12b:free"]'
 EOF
 
     echo -e "${GREEN}✅ 环境变量已创建${NC}"
@@ -190,6 +197,19 @@ else
         JWT_KEY=$(openssl rand -hex 32)
         echo "JWT_SECRET_KEY=${JWT_KEY}" >> .env
         echo -e "${GREEN}✅ JWT密钥已添加到环境变量${NC}"
+    fi
+
+    # 补齐 AI Agent / OpenRouter 环境变量
+    if ! grep -q "OPENROUTER_API_KEY" .env; then
+        cat >> .env << EOF
+
+# AI Agent (OpenRouter) — https://openrouter.ai/keys
+OPENROUTER_API_KEY=
+OPENROUTER_BASE_URL=https://openrouter.ai/api/v1
+AI_AGENT_MODEL=minimax/minimax-m2.5:free
+AI_AGENT_FALLBACK_MODELS='["tencent/hy3-preview:free","nvidia/nemotron-3-super-120b-a12b:free"]'
+EOF
+        echo -e "${GREEN}✅ AI Agent 环境变量模板已添加${NC}"
     else
         echo -e "${GREEN}✅ 环境变量已存在${NC}"
     fi
@@ -302,8 +322,16 @@ fi
 # ============================================
 if [ "$TEST_MODE" = true ]; then
     echo ""
+    echo -e "${YELLOW}[测试] 准备测试数据库...${NC}"
+    docker-compose -f docker-compose.prod.yml exec -T db \
+        psql -U postgres -tc "SELECT 1 FROM pg_database WHERE datname = 'family_hub_test'" \
+        | grep -q 1 \
+        || docker-compose -f docker-compose.prod.yml exec -T db \
+            psql -U postgres -c "CREATE DATABASE family_hub_test"
+
     echo -e "${YELLOW}[测试] 运行后端测试...${NC}"
-    if docker-compose -f docker-compose.prod.yml exec -T backend pytest -q; then
+    TEST_DB_URL="postgresql+asyncpg://postgres:${DB_PASSWORD}@db:5432/family_hub_test"
+    if docker-compose -f docker-compose.prod.yml exec -T backend env TEST_DATABASE_URL="${TEST_DB_URL}" pytest -q; then
         echo -e "${GREEN}✅ 后端测试通过${NC}"
     else
         echo -e "${RED}❌ 后端测试失败，请检查日志${NC}"

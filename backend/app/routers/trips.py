@@ -25,6 +25,7 @@ from app.socket.handlers import emit_trip_event
 from app.services.split_allocation_service import sync_split_only_allocations
 from app.services.split_allocation_service import delete_split_only_allocations
 from app.services.level_service import delete_expense_diamond_spends
+from app.services.exchange_rate_service import convert_to_usd
 from app.utils.cache import invalidate_family_expense_cache
 
 router = APIRouter(prefix="/trips", tags=["Trips"])
@@ -98,6 +99,71 @@ async def _recalculate_total_budget(db: AsyncSession, trip: Trip) -> float:
     total = float(result.scalar_one() or 0)
     trip.total_budget = total
     return total
+
+
+async def _convert_trip_amount(
+    db: AsyncSession,
+    amount: float,
+    currency_id: Optional[int],
+    rate_date: Optional[date],
+    target_currency_id: Optional[int],
+    rate_cache: Optional[dict[date, dict[int, float]]] = None,
+) -> float:
+    """Convert a trip amount into the trip currency via USD-based rates."""
+    numeric_amount = float(amount or 0)
+    if not numeric_amount:
+        return 0.0
+
+    if not currency_id or not target_currency_id or currency_id == target_currency_id:
+        return numeric_amount
+
+    effective_date = rate_date or date.today()
+    amount_usd = await convert_to_usd(db, numeric_amount, int(currency_id), effective_date, rate_cache)
+    target_amount = await convert_to_usd(db, 1.0, int(target_currency_id), effective_date, rate_cache)
+    if target_amount <= 0:
+        return numeric_amount
+    return amount_usd / target_amount
+
+
+async def _get_trip_expense_totals(
+    db: AsyncSession,
+    trip_id: int,
+    target_currency_id: Optional[int],
+) -> tuple[float, dict[int, float]]:
+    """Return (total_spent, spent_by_budget_id) converted into trip currency."""
+    result = await db.execute(
+        select(
+            TripExpense.budget_id,
+            TripExpense.currency_id,
+            TripExpense.expense_date,
+            func.coalesce(func.sum(TripExpense.amount), 0).label("amount_sum"),
+        )
+        .where(TripExpense.trip_id == trip_id)
+        .group_by(
+            TripExpense.budget_id,
+            TripExpense.currency_id,
+            TripExpense.expense_date,
+        )
+    )
+
+    rate_cache: dict[date, dict[int, float]] = {}
+    total_spent = 0.0
+    spent_by_budget_id: dict[int, float] = {}
+
+    for budget_id, currency_id, expense_date, amount_sum in result.all():
+        converted = await _convert_trip_amount(
+            db,
+            float(amount_sum or 0),
+            int(currency_id) if currency_id is not None else None,
+            expense_date,
+            target_currency_id,
+            rate_cache,
+        )
+        total_spent += converted
+        if budget_id is not None:
+            spent_by_budget_id[int(budget_id)] = spent_by_budget_id.get(int(budget_id), 0.0) + converted
+
+    return total_spent, spent_by_budget_id
 
 
 def _expense_to_response(
@@ -807,6 +873,8 @@ async def update_trip_expense(
         family_id=int(current_user.family_id),
     )
 
+    await invalidate_family_expense_cache(current_user.family_id)
+
     response = _expense_to_response(expense, category_name, currency_code_for_response)
     await emit_trip_event("expense_updated", response.model_dump(mode="json"), current_user.family_id)
 
@@ -1052,20 +1120,15 @@ async def get_trip_stats(
     if not trip:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Trip not found")
     
-    # Calculate totals
+    # Calculate totals in trip currency (mixed currencies supported)
     total_budget = float(trip.total_budget or 0)
-    total_spent = sum(float(e.amount) for e in trip.expenses)
+    total_spent, budget_spent = await _get_trip_expense_totals(db, trip_id, trip.currency_id)
     
     # Calculate by category
     category_stats = []
-    budget_spent = {b.id: 0 for b in trip.budgets}
-    
-    for expense in trip.expenses:
-        if expense.budget_id:
-            budget_spent[expense.budget_id] += float(expense.amount)
     
     for budget in trip.budgets:
-        spent = budget_spent.get(budget.id, 0)
+        spent = float(budget_spent.get(int(budget.id), 0.0))
         budget_amount = float(budget.budget_amount)
         remaining = budget_amount - spent
         percentage = (spent / budget_amount * 100) if budget_amount > 0 else 0
@@ -1073,8 +1136,8 @@ async def get_trip_stats(
         category_stats.append(BudgetVsActual(
             category=budget.category,
             budget=budget_amount,
-            actual=spent,
-            remaining=remaining,
+            actual=round(spent, 2),
+            remaining=round(remaining, 2),
             percentage_used=round(percentage, 2)
         ))
     

@@ -84,7 +84,9 @@ async def register(user_data: UserCreate, db: AsyncSession = Depends(get_db)):
         data=AuthResponse(
             access_token=access_token,
             refresh_token=refresh_token,
-            user=UserResponse.model_validate(user)
+            user=UserResponse.model_validate(user),
+            username=user.username,
+            email=user.email,
         ),
         message="注册成功"
     )
@@ -112,7 +114,9 @@ async def login(login_data: UserLogin, db: AsyncSession = Depends(get_db)):
         data=AuthResponse(
             access_token=access_token,
             refresh_token=refresh_token,
-            user=UserResponse.model_validate(user)
+            user=UserResponse.model_validate(user),
+            username=user.username,
+            email=user.email,
         ),
         message="登录成功"
     )

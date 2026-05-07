@@ -310,9 +310,9 @@ export const useExpenseStore = defineStore('expense', () => {
       if (!(newExpense as any).allocation_source_id) {
         expenses.value.unshift(newExpense)
       }
-      // 同步刷新列表与统计，避免刷新后缺失
-      await refreshExpenseSummaries()
-      await userStore.refreshCurrentUserProfile()
+      // 后台刷新列表与统计，不阻塞新增完成
+      refreshExpenseSummaries().catch(() => {})
+      userStore.refreshCurrentUserProfile().catch(() => {})
       return newExpense
     } catch (err: any) {
       error.value = err.detail || '添加支出失败'

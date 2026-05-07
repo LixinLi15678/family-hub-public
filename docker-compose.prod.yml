@@ -35,6 +35,10 @@ services:
       UPLOAD_DIR: "/data/uploads"
       CORS_ORIGINS: ${CORS_ORIGINS:-["http://localhost"]}
       POINTS_EXPIRY_DAYS: "90"
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENROUTER_BASE_URL: ${OPENROUTER_BASE_URL:-https://openrouter.ai/api/v1}
+      AI_AGENT_MODEL: ${AI_AGENT_MODEL:-minimax/minimax-m2.5:free}
+      AI_AGENT_FALLBACK_MODELS: ${AI_AGENT_FALLBACK_MODELS:-["tencent/hy3-preview:free","nvidia/nemotron-3-super-120b-a12b:free"]}
       TZ: ${TZ:-UTC}
     ports:
       - "8000:8000"

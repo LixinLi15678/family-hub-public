@@ -299,6 +299,13 @@ export function useSocket() {
       }
     })
 
+    socket.on('trip:expense_split_updated', async (data: { trip_id: number }) => {
+      console.log('🤝 Trip expense split updated:', data)
+      if (tripStore.currentTrip?.id === data.trip_id) {
+        await tripStore.fetchTripExpenses(data.trip_id)
+      }
+    })
+
     socket.on('trip:budget_added', (data: TripBudget) => {
       console.log('💰 Trip budget added:', data)
       // Add to budgets if currently viewing this trip

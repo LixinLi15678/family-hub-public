@@ -3,7 +3,7 @@ Family schemas
 """
 from datetime import datetime
 from typing import Optional, List
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, computed_field
 
 
 class FamilyCreate(BaseModel):
@@ -19,6 +19,13 @@ class FamilyJoin(BaseModel):
 class FamilyMemberResponse(BaseModel):
     """Schema for family member info"""
     id: int
+
+    @computed_field
+    @property
+    def user_id(self) -> int:
+        """Backward-compatible alias used by older trip/split clients."""
+        return self.id
+
     username: str
     email: str
     avatar_url: Optional[str] = None

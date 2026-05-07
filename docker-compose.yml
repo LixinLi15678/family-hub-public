@@ -35,6 +35,10 @@ services:
       PORT: "8000"
       CORS_ORIGINS: '["http://localhost:3000", "http://localhost:5173", "http://127.0.0.1:5173"]'
       UPLOAD_DIR: "/data/uploads"
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENROUTER_BASE_URL: ${OPENROUTER_BASE_URL:-https://openrouter.ai/api/v1}
+      AI_AGENT_MODEL: ${AI_AGENT_MODEL:-minimax/minimax-m2.5:free}
+      AI_AGENT_FALLBACK_MODELS: ${AI_AGENT_FALLBACK_MODELS:-["tencent/hy3-preview:free","nvidia/nemotron-3-super-120b-a12b:free"]}
     ports:
       - "8000:8000"
     depends_on:

@@ -74,14 +74,15 @@ async function handleComplete(choreId: number) {
   const completion = await choreStore.completeChore(choreId)
   if (completion) {
     uiStore.showSuccess(`完成任务！获得 ${completion.points_earned} 钻石 🎉`)
-    // 奖励给指派人；若未指派则奖励给完成者
-    const awardUserId = completion.chore?.assigned_to ?? completion.completed_by
-    if (awardUserId === user.value?.id) {
+    // 奖励给当前实际完成者；未成功时不应触发任何钻石变更/特效
+    if (completion.completed_by === user.value?.id) {
       userStore.updatePointsBalance(pointsBalance.value + completion.points_earned)
     }
-  } else {
-    uiStore.showError(choreStore.error || '完成任务失败')
+    return true
   }
+
+  uiStore.showError(choreStore.error || '完成任务失败')
+  return false
 }
 
 async function handleStart(choreId: number) {

@@ -426,5 +426,10 @@ async def test_get_stores(client: AsyncClient, auth_headers: dict, family_setup)
     
     assert response.status_code == 200
     data = response.json()
-    assert len(data["data"]) == 3
+    # New families are seeded with default stores; verify created stores are present
+    # without assuming the family started empty.
+    assert len(data["data"]) >= 3
+    store_names = [store["name"] for store in data["data"]]
+    for store in stores:
+        assert store in store_names
 

@@ -3,6 +3,7 @@ API routers
 """
 from app.routers.auth import router as auth_router
 from app.routers.families import router as families_router
+from app.routers.family_invites import router as family_invites_router
 from app.routers.shopping import router as shopping_router
 from app.routers.expenses import router as expenses_router
 from app.routers.incomes import router as incomes_router
@@ -14,10 +15,12 @@ from app.routers.users import router as users_router
 from app.routers.export import router as export_router
 from app.routers.admin import router as admin_router
 from app.routers.todos import router as todos_router
+from app.routers.ai import router as ai_router
 
 __all__ = [
     "auth_router",
     "families_router",
+    "family_invites_router",
     "shopping_router",
     "expenses_router",
     "incomes_router",
@@ -29,4 +32,5 @@ __all__ = [
     "export_router",
     "admin_router",
     "todos_router",
+    "ai_router",
 ]

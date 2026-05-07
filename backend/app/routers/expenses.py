@@ -592,16 +592,33 @@ async def update_expense(
     )
     expense = result.scalar_one()
 
+    splits_changed = any(
+        value is not None
+        for value in (
+            expense_data.user_id,
+            expense_data.amount,
+            expense_data.currency_id,
+            expense_data.expense_date,
+        )
+    )
+    should_rebuild_spend_state = bool(
+        splits_changed
+        or was_split_only != bool(expense.split_only)
+        or was_big_expense != bool(expense.is_big_expense)
+    )
+
     # Keep split-only and diamond spend states consistent after update.
     if expense.split_only:
         # split_only source itself should never count as direct spend
         await delete_expense_diamond_spends(db, int(expense.id))
-        await sync_split_only_allocations(db, expense.id)
+        if should_rebuild_spend_state:
+            await sync_split_only_allocations(db, expense.id)
     else:
         # When toggled from split_only -> normal, cleanup old derived rows first.
         if was_split_only:
             await delete_split_only_allocations(db, int(expense.id))
-        await rebuild_expense_diamond_spends(db, expense)
+        if should_rebuild_spend_state:
+            await rebuild_expense_diamond_spends(db, expense)
 
     # 清除支出趋势缓存
     await invalidate_family_expense_cache(current_user.family_id)

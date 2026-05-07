@@ -686,3 +686,40 @@ export interface ModalState {
   component?: string
   props?: Record<string, any>
 }
+
+// ----------------------------------------
+// AI Agent Types
+// ----------------------------------------
+export interface AiChatMessage {
+  role: 'user' | 'assistant'
+  content: string
+}
+
+export interface AiExpenseProposal {
+  amount: number
+  currency_code: string
+  category_name: string
+  description?: string | null
+  expense_date: string
+  is_big_expense: boolean
+  split_only: boolean
+  splits?: { user_id: number; share_amount: number; share_percentage?: number }[] | null
+  payer_user_id?: number | null
+}
+
+export interface AiChatResponse {
+  reply: string
+  pending_action?: AiExpenseProposal | null
+  memory_saved: boolean
+}
+
+export interface AiConfirmExpenseResponse {
+  expense_id: number
+  message: string
+}
+
+export interface AiMemory {
+  id: number
+  content: string
+  created_at: string
+}
