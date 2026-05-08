@@ -126,8 +126,15 @@ export const useUserStore = defineStore('user', () => {
 
     current.points_balance = user.value.points_balance
     current.points_spent_total = user.value.points_spent_total ?? 0
+    current.username = user.value.username
+    current.email = user.value.email
+    current.avatar_url = user.value.avatar_url
 
     if (current.user) {
+      current.user.username = user.value.username
+      current.user.email = user.value.email
+      current.user.avatar_url = user.value.avatar_url
+      current.user.ai_agent_name = user.value.ai_agent_name
       current.user.points_balance = user.value.points_balance
       current.user.points_spent_total = user.value.points_spent_total ?? 0
     }
@@ -514,6 +521,10 @@ export const useUserStore = defineStore('user', () => {
       const response = await userApi.updateProfile(data)
       const latest = response.data.data || response.data
       setCurrentUser(latest, { allowCelebrate: false })
+
+      // Re-read the profile after saving so UI state matches the committed backend row.
+      // This also protects settings like ai_agent_name from stale nested family member data.
+      await refreshCurrentUserProfile({ allowCelebrate: false })
       return true
     } catch (err: any) {
       error.value = err?.response?.data?.detail || err?.detail || '更新个人设置失败'

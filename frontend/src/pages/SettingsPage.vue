@@ -58,6 +58,7 @@ const aiAgentName = ref('')
 const isSavingAgentName = ref(false)
 const agentNameError = ref('')
 const currentAgentName = computed(() => user.value?.ai_agent_name || '糯米团子饲养员')
+const isAgentNameUnchanged = computed(() => aiAgentName.value.trim() === currentAgentName.value)
 
 watch(
   currentAgentName,
@@ -244,7 +245,7 @@ function goToAdminTools() {
             <button
               type="submit"
               class="settings__save-button"
-              :disabled="isSavingAgentName || aiAgentName.trim() === currentAgentName"
+              :disabled="isSavingAgentName || isAgentNameUnchanged"
             >
               <Loader2 v-if="isSavingAgentName" :size="16" class="settings__spin" />
               <span v-else>保存</span>

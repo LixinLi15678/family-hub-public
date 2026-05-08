@@ -88,7 +88,9 @@ async def update_current_user(
     for key, value in update_data.items():
         setattr(current_user, key, value)
     
-    await db.flush()
+    # Commit before building the response so profile updates are durable immediately.
+    # This matters for settings such as ai_agent_name that the UI reads again after refresh.
+    await db.commit()
     await db.refresh(current_user)
     
     return SuccessResponse(
