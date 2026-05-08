@@ -2,7 +2,7 @@
 Pydantic schemas for the AI agent endpoints.
 """
 from datetime import datetime
-from typing import List, Optional
+from typing import Any, List, Literal, Optional
 from pydantic import BaseModel, Field
 
 
@@ -28,6 +28,13 @@ class ExpenseProposal(BaseModel):
     payer_user_id: Optional[int] = None
 
 
+class AgentActionProposal(BaseModel):
+    """Generic write action proposed by the agent and executed only after confirmation."""
+    type: str
+    summary: str
+    payload: dict[str, Any]
+
+
 class ChatRequest(BaseModel):
     """Request body for /ai-agent/chat."""
     messages: List[ChatMessage]
@@ -36,7 +43,7 @@ class ChatRequest(BaseModel):
 class ChatResponse(BaseModel):
     """Response from /ai-agent/chat."""
     reply: str
-    pending_action: Optional[ExpenseProposal] = None
+    pending_action: Optional[AgentActionProposal] = None
     memory_saved: bool = False
 
 
@@ -49,6 +56,18 @@ class ConfirmExpenseResponse(BaseModel):
     """Response from /ai-agent/confirm-expense."""
     expense_id: int
     message: str = "支出已记录"
+
+
+class ConfirmActionRequest(BaseModel):
+    """Request body for /ai-agent/confirm-action."""
+    action: AgentActionProposal
+
+
+class ConfirmActionResponse(BaseModel):
+    """Response from /ai-agent/confirm-action."""
+    type: str
+    id: Optional[int] = None
+    message: str
 
 
 class MemoryResponse(BaseModel):

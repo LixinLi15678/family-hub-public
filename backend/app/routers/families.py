@@ -42,14 +42,15 @@ async def create_family(
     # Create family
     family = Family(
         name=family_data.name,
-        invite_code=invite_code
+        invite_code=invite_code,
     )
     db.add(family)
     await db.flush()
     
-    # Add current user to family as admin
+    # Add current user to family as super admin
     current_user.family_id = family.id
-    current_user.role = "admin"
+    current_user.role = "super_admin"
+    family.created_by = current_user.id
     await db.flush()
     await db.refresh(family)
     await db.refresh(current_user)
@@ -62,6 +63,7 @@ async def create_family(
         id=family.id,
         name=family.name,
         invite_code=family.invite_code,
+        created_by=family.created_by,
         created_at=family.created_at,
         members=[FamilyMemberResponse.model_validate(current_user)]
     )
@@ -179,7 +181,7 @@ async def regenerate_invite_code(
             detail="You are not in any family"
         )
     
-    if current_user.role != "admin":
+    if current_user.role not in {"admin", "super_admin"}:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only admin can regenerate invite code"

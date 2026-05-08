@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRouter } from 'vue-router'
 import {
@@ -12,6 +12,8 @@ import {
   Copy,
   Moon,
   Sun,
+  Bot,
+  Loader2,
 } from 'lucide-vue-next'
 import { useUserStore } from '@/stores/user'
 import { useUIStore } from '@/stores/ui'
@@ -21,6 +23,7 @@ import Avatar from '@/components/common/Avatar.vue'
 import LevelBadge from '@/components/common/LevelBadge.vue'
 import { getLevelInfo } from '@/utils/level'
 import { formatNumber } from '@/utils/formatters'
+import { currentLanguage, setLanguage, type AppLanguage } from '@/utils/i18n'
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -28,6 +31,7 @@ const uiStore = useUIStore()
 
 const { user, family, displayName, isAdmin } = storeToRefs(userStore)
 const { isDarkMode } = storeToRefs(uiStore)
+const selectedLanguage = ref<AppLanguage>(currentLanguage.value)
 
 const levelInfo = computed(() => getLevelInfo(user.value?.points_spent_total ?? 0))
 const remainingToNext = computed(() => {
@@ -49,6 +53,20 @@ const levelProgressText = computed(() => {
   const span = Math.max(1, levelInfo.value.nextRequired - levelInfo.value.currentRequired)
   return `${formatNumber(progressed)}/${formatNumber(span)}`
 })
+
+const aiAgentName = ref('')
+const isSavingAgentName = ref(false)
+const agentNameError = ref('')
+const currentAgentName = computed(() => user.value?.ai_agent_name || '糯米团子饲养员')
+
+watch(
+  currentAgentName,
+  (name) => {
+    aiAgentName.value = name
+    agentNameError.value = ''
+  },
+  { immediate: true },
+)
 
 // Fetch family info on mount
 onMounted(async () => {
@@ -86,6 +104,42 @@ async function copyInviteCode() {
       uiStore.showError('复制失败，请手动复制')
     }
     document.body.removeChild(textArea)
+  }
+}
+
+function handleLanguageChange(language: AppLanguage) {
+  setLanguage(language)
+  selectedLanguage.value = language
+  uiStore.showSuccess(language === 'en-US' ? 'Interface language updated' : '界面语言已更新')
+  window.setTimeout(() => window.location.reload(), 350)
+}
+
+async function handleSaveAgentName() {
+  const name = aiAgentName.value.trim()
+  if (!name) {
+    agentNameError.value = 'AI Agent 名字不能为空'
+    return
+  }
+  if (name.length > 50) {
+    agentNameError.value = 'AI Agent 名字不能超过 50 个字符'
+    return
+  }
+  if (name === currentAgentName.value) {
+    uiStore.showSuccess('AI Agent 名字没有变化')
+    return
+  }
+
+  isSavingAgentName.value = true
+  agentNameError.value = ''
+  const ok = await userStore.updateProfile({ ai_agent_name: name })
+  isSavingAgentName.value = false
+
+  if (ok) {
+    aiAgentName.value = name
+    uiStore.showSuccess('AI Agent 名字已更新')
+  } else {
+    agentNameError.value = userStore.error || '保存失败，请稍后重试'
+    uiStore.showError(agentNameError.value)
   }
 }
 
@@ -168,6 +222,60 @@ function goToAdminTools() {
         </button>
       </BaseCard>
       
+      <!-- AI Agent -->
+      <BaseCard variant="elevated" padding="none" class="settings__section">
+        <div class="settings__section-header">
+          <Bot :size="18" />
+          <span>AI Agent 设置</span>
+        </div>
+
+        <form class="settings__form-item" @submit.prevent="handleSaveAgentName">
+          <label class="settings__item-label" for="ai-agent-name">AI Agent 名字</label>
+          <div class="settings__field-group">
+            <input
+              id="ai-agent-name"
+              v-model="aiAgentName"
+              class="settings__input"
+              type="text"
+              maxlength="50"
+              placeholder="例如：糯米团子饲养员"
+              :disabled="isSavingAgentName"
+            />
+            <button
+              type="submit"
+              class="settings__save-button"
+              :disabled="isSavingAgentName || aiAgentName.trim() === currentAgentName"
+            >
+              <Loader2 v-if="isSavingAgentName" :size="16" class="settings__spin" />
+              <span v-else>保存</span>
+            </button>
+          </div>
+          <p class="settings__hint">只影响你自己的 AI Agent 显示名和对话自称。</p>
+          <p v-if="agentNameError" class="settings__error">{{ agentNameError }}</p>
+        </form>
+      </BaseCard>
+
+      <!-- Language -->
+      <BaseCard variant="elevated" padding="none" class="settings__section">
+        <div class="settings__section-header">
+          <Palette :size="18" />
+          <span>语言设置</span>
+        </div>
+
+        <div class="settings__form-item">
+          <label class="settings__item-label" for="app-language">界面语言</label>
+          <select
+            id="app-language"
+            v-model="selectedLanguage"
+            class="settings__input"
+            @change="handleLanguageChange(selectedLanguage)"
+          >
+            <option value="zh-CN">中文</option>
+            <option value="en-US">English</option>
+          </select>
+        </div>
+      </BaseCard>
+
       <!-- Appearance -->
       <BaseCard variant="elevated" padding="none" class="settings__section">
         <div class="settings__section-header">
@@ -224,7 +332,7 @@ function goToAdminTools() {
       
       <!-- App Info -->
       <div class="settings__footer">
-        <p>Family Hub v1.0.0</p>
+        <p>Family Hub v2.2.0</p>
         <p>Made with 💕 for families</p>
       </div>
     </div>
@@ -409,6 +517,97 @@ function goToAdminTools() {
     @include transition(width);
   }
   
+  &__form-item {
+    display: flex;
+    flex-direction: column;
+    gap: $spacing-sm;
+    padding: $spacing-lg;
+    border-bottom: 1px solid rgba($text-light, 0.1);
+
+    .dark-mode & {
+      border-color: rgba(255, 255, 255, 0.05);
+    }
+  }
+
+  &__field-group {
+    display: flex;
+    gap: $spacing-sm;
+
+    @include mobile {
+      flex-direction: column;
+    }
+  }
+
+  &__input {
+    flex: 1;
+    min-width: 0;
+    padding: $spacing-sm $spacing-md;
+    border: 1px solid rgba($text-light, 0.25);
+    border-radius: $radius-md;
+    background: $cream-light;
+    color: $text-primary;
+    font: inherit;
+
+    &:focus {
+      outline: none;
+      border-color: $primary;
+      box-shadow: 0 0 0 3px rgba($primary, 0.12);
+    }
+
+    &:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .dark-mode & {
+      background: rgba(255, 255, 255, 0.04);
+      color: $dark-text;
+      border-color: rgba(255, 255, 255, 0.12);
+    }
+  }
+
+  &__save-button {
+    @include flex-center;
+    min-width: 72px;
+    padding: $spacing-sm $spacing-md;
+    border: none;
+    border-radius: $radius-md;
+    background: $primary;
+    color: $text-white;
+    font-weight: $font-weight-medium;
+    cursor: pointer;
+    @include transition;
+
+    &:hover:not(:disabled) {
+      background: $primary-dark;
+    }
+
+    &:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+  }
+
+  &__hint {
+    margin: 0;
+    color: $text-light;
+    font-size: $font-size-caption;
+
+    .dark-mode & {
+      color: $dark-text-secondary;
+    }
+  }
+
+  &__error {
+    margin: 0;
+    color: $error;
+    font-size: $font-size-caption;
+  }
+
+  &__spin {
+    animation: settings-spin 0.9s linear infinite;
+  }
+
   &__toggle {
     @include flex-center;
     width: 32px;
@@ -434,5 +633,9 @@ function goToAdminTools() {
       margin: $spacing-xs 0;
     }
   }
+}
+
+@keyframes settings-spin {
+  to { transform: rotate(360deg); }
 }
 </style>

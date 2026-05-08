@@ -13,6 +13,8 @@ import {
   RefreshCw,
   Wand2,
   Clock3,
+  UserMinus,
+  UserCog,
 } from 'lucide-vue-next'
 import DefaultLayout from '@/layouts/DefaultLayout.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
@@ -49,6 +51,7 @@ const couponDescInputs = reactive<Record<number, string>>({})
 const members = computed(() => memberCenter.value?.members || [])
 const levelEffectTiers = computed(() => memberCenter.value?.level_effect_tiers || [])
 const operationLogs = computed(() => memberCenter.value?.recent_operations || [])
+const canManageAdmins = computed(() => !!memberCenter.value?.can_manage_admins)
 
 function initMemberForms() {
   members.value.forEach((member) => {
@@ -71,6 +74,48 @@ async function loadMemberCenter() {
     uiStore.showError(err?.detail || '加载管理员数据失败')
   } finally {
     isLoading.value = false
+  }
+}
+
+function roleLabel(member: AdminMember): string {
+  if (member.is_super_admin || member.role === 'super_admin') return '超级管理员'
+  if (member.role === 'admin') return '管理员'
+  return '成员'
+}
+
+async function updateMemberRole(member: AdminMember, role: 'admin' | 'member') {
+  const action = role === 'admin' ? '设为管理员' : '移除管理员权限'
+  if (!window.confirm(`确认要将 ${member.username} ${action}吗？`)) return
+
+  isSaving.value = true
+  try {
+    await adminApi.updateMemberRole(member.user_id, role)
+    uiStore.showSuccess(`${member.username} 权限已更新`)
+    await loadMemberCenter()
+    await userStore.fetchFamilyMembers()
+  } catch (err: any) {
+    uiStore.showError(err?.detail || '更新成员权限失败')
+  } finally {
+    isSaving.value = false
+  }
+}
+
+async function removeMember(member: AdminMember) {
+  const first = window.confirm(`第一次确认：确定要将 ${member.username} 移出家庭吗？该操作不会删除账号，但会让 TA 失去当前家庭访问权限。`)
+  if (!first) return
+  const second = window.confirm(`第二次确认：请再次确认移除 ${member.username}。`)
+  if (!second) return
+
+  isSaving.value = true
+  try {
+    await adminApi.removeMember(member.user_id)
+    uiStore.showSuccess(`${member.username} 已移出家庭`)
+    await loadMemberCenter()
+    await userStore.fetchFamilyMembers()
+  } catch (err: any) {
+    uiStore.showError(err?.detail || '移除成员失败')
+  } finally {
+    isSaving.value = false
   }
 }
 
@@ -209,7 +254,7 @@ onMounted(async () => {
             </BaseButton>
           </div>
           <p class="admin-tools__headline-text">
-            可以直接编辑成员钻石与等级经验，管理成员券库存，并实时预览升级特效。
+            可以手动编辑成员钻石与等级经验、管理成员券库存、任免管理员并移除家庭成员。AI Agent 不具备管理员操作权限。
           </p>
         </BaseCard>
 
@@ -270,12 +315,47 @@ onMounted(async () => {
                 <div>
                   <div class="admin-tools__member-name">
                     <span>{{ member.username }}</span>
-                    <span v-if="member.role === 'admin'" class="admin-tools__role-tag">管理员</span>
+                    <span class="admin-tools__role-tag" :class="{ 'admin-tools__role-tag--super': member.is_super_admin }">
+                      {{ roleLabel(member) }}
+                    </span>
                   </div>
                   <div class="admin-tools__member-email">{{ member.email }}</div>
                 </div>
               </div>
               <LevelBadge :level="getMemberLevel(member)" size="sm" />
+            </div>
+
+            <div class="admin-tools__member-admin-actions">
+              <BaseButton
+                v-if="canManageAdmins && member.role === 'member' && member.can_change_role"
+                variant="outline"
+                size="sm"
+                :disabled="isSaving"
+                @click="updateMemberRole(member, 'admin')"
+              >
+                <UserCog :size="14" />
+                设为管理员
+              </BaseButton>
+              <BaseButton
+                v-if="canManageAdmins && member.role === 'admin' && member.can_change_role"
+                variant="outline"
+                size="sm"
+                :disabled="isSaving"
+                @click="updateMemberRole(member, 'member')"
+              >
+                <UserCog :size="14" />
+                移除管理员
+              </BaseButton>
+              <BaseButton
+                v-if="member.can_remove"
+                variant="ghost"
+                size="sm"
+                :disabled="isSaving"
+                @click="removeMember(member)"
+              >
+                <UserMinus :size="14" />
+                移除成员
+              </BaseButton>
             </div>
 
             <div class="admin-tools__editor-grid">
@@ -558,6 +638,12 @@ onMounted(async () => {
   gap: $spacing-md;
 }
 
+.admin-tools__member-admin-actions {
+  display: flex;
+  gap: $spacing-sm;
+  flex-wrap: wrap;
+}
+
 .admin-tools__member-name {
   display: flex;
   align-items: center;
@@ -576,6 +662,11 @@ onMounted(async () => {
   border-radius: $radius-pill;
   background: rgba($primary, 0.14);
   color: $primary;
+
+  &--super {
+    background: rgba($warning, 0.16);
+    color: $warning;
+  }
 }
 
 .admin-tools__member-email {

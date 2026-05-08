@@ -6,7 +6,7 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
 import { aiAgentApi } from '@/utils/api'
-import type { AiChatMessage, AiExpenseProposal } from '@/types'
+import type { AiActionProposal, AiChatMessage } from '@/types'
 
 export const useAiAgentStore = defineStore('aiAgent', () => {
   const isOpen = ref(false)
@@ -18,14 +18,14 @@ export const useAiAgentStore = defineStore('aiAgent', () => {
   /** Ephemeral message history — cleared on store/page reset. */
   const messages = ref<AiChatMessage[]>([])
 
-  /** Proposal awaiting user confirmation. */
-  const pendingAction = ref<AiExpenseProposal | null>(null)
+  /** Proposed write action awaiting user confirmation. */
+  const pendingAction = ref<AiActionProposal | null>(null)
 
-  /** True while confirming (creating the expense). */
+  /** True while confirming the pending action. */
   const isConfirming = ref(false)
 
   /** Shown after a successful confirmation. */
-  const lastConfirmedExpenseId = ref<number | null>(null)
+  const lastConfirmedActionId = ref<number | null>(null)
 
   /** Non-blocking error to surface in the chat UI. */
   const error = ref<string | null>(null)
@@ -50,6 +50,13 @@ export const useAiAgentStore = defineStore('aiAgent', () => {
 
   // ── Chat ─────────────────────────────────────────────────────────────────
 
+
+function getPendingActionCardMessage(type: string): string {
+  if (type === 'create_expense') return '已生成一笔可编辑支出卡片，请检查后点确认。'
+  if (type === 'create_expenses') return '已生成多笔可编辑支出卡片，请逐笔检查后点确认。'
+  return '已生成可编辑操作卡片，请检查后点确认。'
+}
+
   async function sendMessage(content: string) {
     if (!content.trim() || isLoading.value) return
 
@@ -67,14 +74,19 @@ export const useAiAgentStore = defineStore('aiAgent', () => {
 
       if (!chatResp) throw new Error('empty response')
 
-      // Append assistant reply
-      messages.value = [
-        ...messages.value,
-        { role: 'assistant', content: chatResp.reply },
-      ]
-
       if (chatResp.pending_action) {
         pendingAction.value = chatResp.pending_action
+        const cardMessage = getPendingActionCardMessage(chatResp.pending_action.type)
+        messages.value = [
+          ...messages.value,
+          { role: 'assistant', content: cardMessage },
+        ]
+      } else {
+        // Append assistant reply
+        messages.value = [
+          ...messages.value,
+          { role: 'assistant', content: chatResp.reply },
+        ]
       }
     } catch (err: unknown) {
       const msg =
@@ -90,24 +102,24 @@ export const useAiAgentStore = defineStore('aiAgent', () => {
 
   // ── Confirmation ─────────────────────────────────────────────────────────
 
-  async function confirmExpense() {
+  async function confirmAction() {
     if (!pendingAction.value || isConfirming.value) return
 
     isConfirming.value = true
     error.value = null
 
     try {
-      const resp = await aiAgentApi.confirmExpense(pendingAction.value)
+      const resp = await aiAgentApi.confirmAction(pendingAction.value)
       const result = resp.data?.data
 
-      lastConfirmedExpenseId.value = result?.expense_id ?? null
+      lastConfirmedActionId.value = result?.id ?? null
 
       // Append a confirmation message to the chat so it's visible in history
       messages.value = [
         ...messages.value,
         {
           role: 'assistant',
-          content: `✅ 支出已记录！（ID: ${result?.expense_id}）`,
+          content: `✅ ${result?.message || '操作已完成'}${result?.id ? `（ID: ${result.id}）` : ''}`,
         },
       ]
 
@@ -115,18 +127,18 @@ export const useAiAgentStore = defineStore('aiAgent', () => {
     } catch (err: unknown) {
       const msg =
         (err as { detail?: string })?.detail ||
-        (err instanceof Error ? err.message : '支出记录失败，请重试')
+        (err instanceof Error ? err.message : '操作执行失败，请重试')
       error.value = msg
     } finally {
       isConfirming.value = false
     }
   }
 
-  function cancelExpense() {
+  function cancelAction() {
     pendingAction.value = null
     messages.value = [
       ...messages.value,
-      { role: 'assistant', content: '好的，已取消这笔支出记录～' },
+      { role: 'assistant', content: '好的，已取消这次操作～' },
     ]
   }
 
@@ -136,7 +148,7 @@ export const useAiAgentStore = defineStore('aiAgent', () => {
     messages.value = []
     pendingAction.value = null
     error.value = null
-    lastConfirmedExpenseId.value = null
+    lastConfirmedActionId.value = null
   }
 
   return {
@@ -146,15 +158,17 @@ export const useAiAgentStore = defineStore('aiAgent', () => {
     ballPosition,
     messages,
     pendingAction,
-    lastConfirmedExpenseId,
+    lastConfirmedActionId,
     error,
     openPanel,
     closePanel,
     togglePanel,
     setBallPosition,
     sendMessage,
-    confirmExpense,
-    cancelExpense,
+    confirmExpense: confirmAction,
+    confirmAction,
+    cancelExpense: cancelAction,
+    cancelAction,
     resetSession,
   }
 })

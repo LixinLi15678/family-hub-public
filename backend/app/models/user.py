@@ -22,6 +22,7 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     avatar_url: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    ai_agent_name: Mapped[str] = mapped_column(String(50), default="糯米团子饲养员", nullable=False)
     points_balance: Mapped[int] = mapped_column(Integer, default=0)
     points_spent_total: Mapped[int] = column_property(
         (
@@ -46,14 +47,14 @@ class User(Base):
     )
     # Stored as YYYY-MM-DD using client's local date when claiming the reward
     last_daily_login_reward_date: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)
-    role: Mapped[str] = mapped_column(String(20), default="member")  # admin/member
+    role: Mapped[str] = mapped_column(String(20), default="member")  # super_admin/admin/member
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime, default=datetime.utcnow, onupdate=datetime.utcnow
     )
 
     # Relationships
-    family = relationship("Family", back_populates="members")
+    family = relationship("Family", back_populates="members", foreign_keys=[family_id])
     expenses = relationship("Expense", back_populates="user", foreign_keys="Expense.user_id")
     expense_splits = relationship("ExpenseSplit", back_populates="user")
     incomes = relationship("Income", back_populates="user")

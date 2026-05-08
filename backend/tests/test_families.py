@@ -95,8 +95,8 @@ async def test_create_family_already_in_family(client: AsyncClient, auth_headers
 
 
 @pytest.mark.asyncio
-async def test_create_family_sets_admin_role(client: AsyncClient, auth_headers: dict):
-    """Test that family creator becomes admin"""
+async def test_create_family_sets_super_admin_role(client: AsyncClient, auth_headers: dict):
+    """Test that family creator becomes super admin"""
     # Create family
     await client.post(
         "/api/v1/families",
@@ -111,7 +111,7 @@ async def test_create_family_sets_admin_role(client: AsyncClient, auth_headers: 
     )
     
     data = response.json()
-    assert data["data"][0]["role"] == "admin"
+    assert data["data"][0]["role"] == "super_admin"
 
 
 # ============== Join Family Tests ==============

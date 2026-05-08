@@ -6,6 +6,7 @@ import { useUserStore } from '@/stores/user'
 import { useExpenseStore } from '@/stores/expense'
 import { useSocket } from '@/composables/useSocket'
 import LevelUpCelebration from '@/components/common/LevelUpCelebration.vue'
+import { applyRuntimeTranslations, initRuntimeI18n } from '@/utils/i18n'
 
 const route = useRoute()
 const uiStore = useUIStore()
@@ -15,6 +16,7 @@ const { connect, disconnect } = useSocket()
 
 onMounted(() => {
   uiStore.initialize()
+  initRuntimeI18n()
 })
 
 // 登录后连接Socket，登出后断开
@@ -33,6 +35,7 @@ watch(() => userStore.isAuthenticated, (isAuth) => {
 
 // 监听路由变化，强制刷新需要的页面数据
 watch(() => route.path, async (newPath) => {
+  await applyRuntimeTranslations()
   if (!userStore.isAuthenticated) return
 
   await nextTick()

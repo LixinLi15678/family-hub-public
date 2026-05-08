@@ -77,6 +77,14 @@ async def update_current_user(
     
     # Update fields
     update_data = user_data.model_dump(exclude_unset=True)
+    if "ai_agent_name" in update_data and update_data["ai_agent_name"] is not None:
+        update_data["ai_agent_name"] = update_data["ai_agent_name"].strip()
+        if not update_data["ai_agent_name"]:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="AI Agent name cannot be empty"
+            )
+
     for key, value in update_data.items():
         setattr(current_user, key, value)
     

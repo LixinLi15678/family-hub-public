@@ -4,12 +4,15 @@
 
 import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig, AxiosResponse } from 'axios'
 import type {
+  AiActionProposal,
   ApiError,
   AdminMemberCenter,
   AdminSetBalanceResponse,
   AdminSetExperienceResponse,
   AdminCoupon,
   AdminDeleteCouponResponse,
+  AdminUpdateMemberRoleResponse,
+  AdminRemoveMemberResponse,
 } from '@/types'
 
 // Create axios instance
@@ -182,6 +185,12 @@ export const authApi = {
 
 // User API
 export const userApi = {
+  updateProfile: (data: Partial<{
+    username: string
+    avatar_url: string
+    ai_agent_name: string
+  }>) => api.patch('/users/me', data),
+
   claimDailyLoginReward: (localDate: string) =>
     api.post('/users/me/daily-login-reward', { local_date: localDate }),
 }
@@ -587,6 +596,9 @@ export const aiAgentApi = {
     payer_user_id?: number | null
   }) => api.post('/ai-agent/confirm-expense', { proposal }),
 
+  confirmAction: (action: AiActionProposal) =>
+    api.post('/ai-agent/confirm-action', { action }, { timeout: 75000 }),
+
   getMemories: () => api.get('/ai-agent/memories'),
 }
 
@@ -628,4 +640,18 @@ export const adminApi = {
       data: AdminDeleteCouponResponse
       message: string
     }>(`/admin/members/${userId}/coupons/${couponId}`, { params: { quantity } }),
+
+  updateMemberRole: (userId: number, role: 'admin' | 'member') =>
+    api.patch<{
+      success: boolean
+      data: AdminUpdateMemberRoleResponse
+      message: string
+    }>(`/admin/members/${userId}/role`, { role }),
+
+  removeMember: (userId: number) =>
+    api.delete<{
+      success: boolean
+      data: AdminRemoveMemberResponse
+      message: string
+    }>(`/admin/members/${userId}`),
 }

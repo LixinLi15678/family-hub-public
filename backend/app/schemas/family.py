@@ -42,6 +42,7 @@ class FamilyResponse(BaseModel):
     id: int
     name: str
     invite_code: str
+    created_by: Optional[int] = None
     created_at: datetime
     members: Optional[List[FamilyMemberResponse]] = None
 

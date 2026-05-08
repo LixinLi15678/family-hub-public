@@ -103,3 +103,32 @@ async def test_login_wrong_password(client: AsyncClient):
     
     assert response.status_code == 401
 
+
+
+@pytest.mark.asyncio
+async def test_update_ai_agent_name(client: AsyncClient):
+    """Users can customize their own AI Agent name."""
+    register_response = await client.post(
+        "/api/v1/auth/register",
+        json={
+            "username": "agentowner",
+            "email": "agentowner@example.com",
+            "password": "testpassword123",
+        },
+    )
+    token = register_response.json()["data"]["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    response = await client.patch(
+        "/api/v1/users/me",
+        headers=headers,
+        json={"ai_agent_name": "小管家"},
+    )
+
+    assert response.status_code == 200
+    data = response.json()["data"]
+    assert data["ai_agent_name"] == "小管家"
+
+    me_response = await client.get("/api/v1/users/me", headers=headers)
+    assert me_response.status_code == 200
+    assert me_response.json()["data"]["ai_agent_name"] == "小管家"

@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { ref, nextTick, watch } from 'vue'
+import { computed, ref, nextTick, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { X, Send, Loader2, CheckCircle, XCircle, Brain, AlertCircle } from 'lucide-vue-next'
 import { useAiAgentStore } from '@/stores/aiAgent'
 import { useUserStore } from '@/stores/user'
+import { useExpenseStore } from '@/stores/expense'
 import type { AiChatMessage } from '@/types'
 
 const aiStore = useAiAgentStore()
 const userStore = useUserStore()
+const expenseStore = useExpenseStore()
 
 const {
   messages,
@@ -18,6 +20,8 @@ const {
 } = storeToRefs(aiStore)
 
 const { user: currentUser } = storeToRefs(userStore)
+const { categories, currencies } = storeToRefs(expenseStore)
+const agentName = computed(() => currentUser.value?.ai_agent_name || '糯米团子饲养员')
 
 const inputText = ref('')
 const messagesEl = ref<HTMLElement | null>(null)
@@ -30,7 +34,37 @@ async function scrollToBottom() {
 }
 
 watch(messages, scrollToBottom, { deep: true })
-watch(pendingAction, scrollToBottom)
+watch(pendingAction, async (action) => {
+  if (action?.type === 'create_expense' || action?.type === 'create_expenses' || action?.type === 'update_expense' || action?.type === 'create_income' || action?.type === 'create_trip' || action?.type === 'create_trip_expense') {
+    await Promise.all([
+      categories.value.length ? Promise.resolve() : expenseStore.fetchCategories(),
+      currencies.value.length ? Promise.resolve() : expenseStore.fetchCurrencies(),
+    ])
+  }
+  await scrollToBottom()
+}, { flush: 'post' })
+
+const flatCategories = computed(() => {
+  const result: { id: number; name: string; icon?: string; parentName?: string }[] = []
+  const walk = (items: typeof categories.value, parentName?: string) => {
+    items.forEach((cat) => {
+      result.push({ id: cat.id, name: cat.name, icon: cat.icon, parentName })
+      if (cat.children?.length) walk(cat.children, cat.name)
+    })
+  }
+  walk(categories.value)
+  return result
+})
+
+const currencyOptions = computed(() => {
+  const loaded = currencies.value.map((currency) => ({
+    code: currency.code,
+    label: `${currency.symbol || currency.code} ${currency.code}${currency.name ? ` · ${currency.name}` : ''}`,
+  }))
+  const fallback = ['CNY', 'USD', 'EUR', 'JPY', 'HKD'].map((code) => ({ code, label: code }))
+  const byCode = new Map([...fallback, ...loaded].map((item) => [item.code, item]))
+  return Array.from(byCode.values())
+})
 
 async function handleSend() {
   const text = inputText.value.trim()
@@ -52,6 +86,121 @@ function formatAmount(amount: number, currencyCode: string): string {
   return `${symbol}${amount.toFixed(2)}`
 }
 
+function actionTitle(type: string): string {
+  const titles: Record<string, string> = {
+    create_expense: '支出提案',
+    create_expenses: '批量支出提案',
+    create_todo: '待办提案',
+    create_product: '商品上架提案',
+    purchase_product: '商品购买提案',
+    create_trip: '旅行提案',
+    create_trip_budget: '旅行预算提案',
+    update_expense: '编辑支出提案',
+    delete_expense: '删除支出提案',
+    settle_all_splits: '分摊结算提案',
+    mark_split_paid: '分摊状态提案',
+    create_income: '收入提案',
+    update_income: '编辑收入提案',
+    delete_income: '删除收入提案',
+    update_todo: '编辑待办提案',
+    delete_todo: '删除待办提案',
+    complete_todo: '完成待办提案',
+    create_shopping_list: '购物清单提案',
+    add_shopping_item: '购物项提案',
+    check_shopping_item: '勾选购物项提案',
+    delete_shopping_item: '删除购物项提案',
+    create_chore: '家务提案',
+    update_chore: '编辑家务提案',
+    delete_chore: '删除家务提案',
+    complete_chore: '完成家务提案',
+    update_product: '编辑商品提案',
+    delete_product: '下架商品提案',
+    use_purchase: '使用商品提案',
+    update_trip: '编辑旅行提案',
+    delete_trip: '删除旅行提案',
+    create_trip_expense: '旅行支出提案',
+    split_trip_expenses: '旅行分摊提案',
+    generate_family_invite: '家庭邀请提案',
+    join_family: '加入家庭提案',
+    update_profile: '资料修改提案',
+    claim_daily_login_reward: '每日签到提案',
+    refresh_exchange_rates: '刷新汇率提案',
+  }
+  return titles[type] ?? '操作提案'
+}
+
+function actionPayloadRows(payload: Record<string, unknown>) {
+  return Object.entries(payload)
+    .filter(([, value]) => value !== null && value !== undefined && value !== '')
+    .map(([key, value]) => ({ key, value }))
+}
+
+function inputTypeForKey(key: string, value: unknown): string {
+  if (typeof value === 'number' || ['amount', 'points_price', 'stock', 'total_budget', 'budget_amount', 'product_id', 'trip_id', 'payer_user_id', 'assigned_to'].includes(key)) {
+    return 'number'
+  }
+  if (key.includes('date')) return 'date'
+  return 'text'
+}
+
+function fieldLabel(key: string): string {
+  const labels: Record<string, string> = {
+    amount: '金额',
+    currency_code: '币种',
+    category_name: '分类',
+    description: '备注',
+    expense_date: '日期',
+    is_big_expense: '大额支出',
+    split_only: '仅分摊',
+    payer_user_id: '付款人ID',
+    title: '标题',
+    assigned_to: '分配给ID',
+    due_date: '截止日期',
+    name: '名称',
+    points_price: '钻石价格',
+    stock: '库存',
+    image_url: '图片URL',
+    product_id: '商品ID',
+    product_name: '商品名',
+    destination: '目的地',
+    start_date: '开始日期',
+    end_date: '结束日期',
+    total_budget: '总预算',
+    trip_id: '旅行ID',
+    trip_name: '旅行名',
+    category: '预算分类',
+    budget_amount: '预算金额',
+  }
+  return labels[key] ?? key
+}
+
+function expenseItems() {
+  const expenses = pendingAction.value?.payload?.expenses
+  return Array.isArray(expenses) ? expenses as Record<string, unknown>[] : []
+}
+
+function removeExpenseItem(index: number) {
+  const expenses = pendingAction.value?.payload?.expenses
+  if (!Array.isArray(expenses)) return
+  expenses.splice(index, 1)
+}
+
+function addExpenseItem() {
+  const expenses = pendingAction.value?.payload?.expenses
+  if (!Array.isArray(expenses)) return
+  expenses.push({
+    amount: 0,
+    currency_code: 'CNY',
+    category_name: flatCategories.value[0]?.name ?? '',
+    description: '',
+    expense_date: new Date().toISOString().slice(0, 10),
+    is_big_expense: false,
+    split_only: false,
+    splits: null,
+    payer_user_id: null,
+  })
+}
+
 function isUserMessage(msg: AiChatMessage) {
   return msg.role === 'user'
 }
@@ -64,7 +213,7 @@ function isUserMessage(msg: AiChatMessage) {
       <div class="ai-panel__header-left">
         <div class="ai-panel__avatar">🐾</div>
         <div>
-          <div class="ai-panel__title">糯米团子饲养员</div>
+          <div class="ai-panel__title">{{ agentName }}</div>
           <div class="ai-panel__subtitle">家庭管理小助手</div>
         </div>
       </div>
@@ -78,7 +227,7 @@ function isUserMessage(msg: AiChatMessage) {
       <!-- Welcome -->
       <div v-if="messages.length === 0" class="ai-panel__welcome">
         <div class="ai-panel__welcome-emoji">🐾</div>
-        <p>你好！我是糯米团子饲养员～<br>可以帮你记录支出、管理待办，或者回答家庭账务问题。</p>
+        <p>你好！我是{{ agentName }}～<br>可以帮你记录支出、管理待办，或者回答家庭账务问题。</p>
       </div>
 
       <!-- Chat bubbles -->
@@ -109,64 +258,207 @@ function isUserMessage(msg: AiChatMessage) {
         </div>
       </div>
 
-      <!-- Expense confirmation card -->
+      <!-- Generic confirmation card -->
       <div v-if="pendingAction && !isLoading" class="ai-panel__confirm-card">
         <div class="ai-panel__confirm-card-header">
           <Brain :size="16" />
-          <span>支出提案 — 请确认</span>
+          <span>{{ actionTitle(pendingAction.type) }} — 请确认</span>
         </div>
 
         <div class="ai-panel__confirm-card-body">
-          <div class="ai-panel__confirm-row">
-            <span class="ai-panel__confirm-label">金额</span>
-            <span class="ai-panel__confirm-value ai-panel__confirm-value--amount">
-              {{ formatAmount(pendingAction.amount, pendingAction.currency_code) }}
-            </span>
-          </div>
-          <div class="ai-panel__confirm-row">
-            <span class="ai-panel__confirm-label">分类</span>
-            <span class="ai-panel__confirm-value">{{ pendingAction.category_name }}</span>
-          </div>
-          <div v-if="pendingAction.description" class="ai-panel__confirm-row">
-            <span class="ai-panel__confirm-label">备注</span>
-            <span class="ai-panel__confirm-value">{{ pendingAction.description }}</span>
-          </div>
-          <div class="ai-panel__confirm-row">
-            <span class="ai-panel__confirm-label">日期</span>
-            <span class="ai-panel__confirm-value">{{ pendingAction.expense_date }}</span>
-          </div>
-          <div v-if="pendingAction.is_big_expense" class="ai-panel__confirm-badge ai-panel__confirm-badge--big">
-            大额支出
-          </div>
-          <div v-if="pendingAction.split_only" class="ai-panel__confirm-badge ai-panel__confirm-badge--split">
-            仅分摊结算
-          </div>
-          <div v-if="pendingAction.splits && pendingAction.splits.length" class="ai-panel__confirm-splits">
-            <span class="ai-panel__confirm-label">均摊</span>
-            <ul>
-              <li v-for="s in pendingAction.splits" :key="s.user_id">
-                用户 {{ s.user_id }}：{{ formatAmount(s.share_amount, pendingAction.currency_code) }}
-              </li>
-            </ul>
-          </div>
+          <div class="ai-panel__confirm-summary">{{ pendingAction.summary }}</div>
+
+          <template v-if="pendingAction.type === 'create_expense'">
+            <div class="ai-panel__confirm-row">
+              <label class="ai-panel__confirm-label" for="ai-expense-amount">金额</label>
+              <input
+                id="ai-expense-amount"
+                v-model.number="pendingAction.payload.amount"
+                class="ai-panel__confirm-input ai-panel__confirm-input--amount"
+                type="number"
+                step="0.01"
+              />
+            </div>
+            <div class="ai-panel__confirm-row">
+              <label class="ai-panel__confirm-label" for="ai-expense-currency">币种</label>
+              <select
+                id="ai-expense-currency"
+                v-model="pendingAction.payload.currency_code"
+                class="ai-panel__confirm-input"
+              >
+                <option v-for="currency in currencyOptions" :key="currency.code" :value="currency.code">
+                  {{ currency.label }}
+                </option>
+              </select>
+            </div>
+            <div class="ai-panel__confirm-row">
+              <label class="ai-panel__confirm-label" for="ai-expense-category">分类</label>
+              <select
+                v-if="flatCategories.length"
+                id="ai-expense-category"
+                v-model="pendingAction.payload.category_name"
+                class="ai-panel__confirm-input"
+              >
+                <option v-for="category in flatCategories" :key="category.id" :value="category.name">
+                  {{ category.icon ? `${category.icon} ` : '' }}{{ category.parentName ? `${category.parentName} / ` : '' }}{{ category.name }}
+                </option>
+              </select>
+              <input
+                v-else
+                id="ai-expense-category"
+                v-model="pendingAction.payload.category_name"
+                class="ai-panel__confirm-input"
+                placeholder="输入分类名"
+              />
+            </div>
+            <div class="ai-panel__confirm-row ai-panel__confirm-row--stacked">
+              <label class="ai-panel__confirm-label" for="ai-expense-description">备注</label>
+              <textarea
+                id="ai-expense-description"
+                v-model="pendingAction.payload.description"
+                class="ai-panel__confirm-input"
+                placeholder="可留空"
+                rows="2"
+              />
+            </div>
+            <div class="ai-panel__confirm-row">
+              <label class="ai-panel__confirm-label" for="ai-expense-date">日期</label>
+              <input id="ai-expense-date" v-model="pendingAction.payload.expense_date" class="ai-panel__confirm-input" type="date" />
+            </div>
+            <div class="ai-panel__confirm-row">
+              <label class="ai-panel__confirm-label" for="ai-expense-payer">付款人</label>
+              <input
+                id="ai-expense-payer"
+                v-model.number="pendingAction.payload.payer_user_id"
+                class="ai-panel__confirm-input"
+                type="number"
+                placeholder="默认当前用户"
+              />
+            </div>
+            <label class="ai-panel__confirm-check">
+              <input v-model="pendingAction.payload.is_big_expense" type="checkbox" />
+              <span>标记为大额支出</span>
+            </label>
+            <label class="ai-panel__confirm-check">
+              <input v-model="pendingAction.payload.split_only" type="checkbox" />
+              <span>仅分摊结算（默认不勾选）</span>
+            </label>
+          </template>
+
+          <template v-else-if="pendingAction.type === 'create_expenses'">
+            <div class="ai-panel__batch-toolbar">
+              <span>共 {{ expenseItems().length }} 笔，可逐笔修改</span>
+              <button class="ai-panel__mini-btn" type="button" @click="addExpenseItem">添加一笔</button>
+            </div>
+
+            <div
+              v-for="(expense, index) in expenseItems()"
+              :key="index"
+              class="ai-panel__expense-item"
+            >
+              <div class="ai-panel__expense-item-header">
+                <strong>第 {{ index + 1 }} 笔</strong>
+                <button
+                  v-if="expenseItems().length > 1"
+                  class="ai-panel__mini-btn ai-panel__mini-btn--danger"
+                  type="button"
+                  @click="removeExpenseItem(index)"
+                >
+                  删除
+                </button>
+              </div>
+              <div class="ai-panel__confirm-row">
+                <label class="ai-panel__confirm-label">金额</label>
+                <input v-model.number="expense.amount" class="ai-panel__confirm-input ai-panel__confirm-input--amount" type="number" step="0.01" />
+              </div>
+              <div class="ai-panel__confirm-row">
+                <label class="ai-panel__confirm-label">币种</label>
+                <select v-model="expense.currency_code" class="ai-panel__confirm-input">
+                  <option v-for="currency in currencyOptions" :key="currency.code" :value="currency.code">
+                    {{ currency.label }}
+                  </option>
+                </select>
+              </div>
+              <div class="ai-panel__confirm-row">
+                <label class="ai-panel__confirm-label">分类</label>
+                <select v-if="flatCategories.length" v-model="expense.category_name" class="ai-panel__confirm-input">
+                  <option v-for="category in flatCategories" :key="category.id" :value="category.name">
+                    {{ category.icon ? `${category.icon} ` : '' }}{{ category.parentName ? `${category.parentName} / ` : '' }}{{ category.name }}
+                  </option>
+                </select>
+                <input v-else v-model="expense.category_name" class="ai-panel__confirm-input" placeholder="输入分类名" />
+              </div>
+              <div class="ai-panel__confirm-row ai-panel__confirm-row--stacked">
+                <label class="ai-panel__confirm-label">备注</label>
+                <textarea v-model="expense.description" class="ai-panel__confirm-input" rows="2" placeholder="可留空" />
+              </div>
+              <div class="ai-panel__confirm-row">
+                <label class="ai-panel__confirm-label">日期</label>
+                <input v-model="expense.expense_date" class="ai-panel__confirm-input" type="date" />
+              </div>
+              <div class="ai-panel__confirm-row">
+                <label class="ai-panel__confirm-label">付款人</label>
+                <input v-model.number="expense.payer_user_id" class="ai-panel__confirm-input" type="number" placeholder="默认当前用户" />
+              </div>
+              <label class="ai-panel__confirm-check">
+                <input v-model="expense.is_big_expense" type="checkbox" />
+                <span>标记为大额支出</span>
+              </label>
+              <label class="ai-panel__confirm-check">
+                <input v-model="expense.split_only" type="checkbox" />
+                <span>仅分摊结算（默认不勾选）</span>
+              </label>
+            </div>
+          </template>
+
+          <template v-else>
+            <div
+              v-for="row in actionPayloadRows(pendingAction.payload)"
+              :key="row.key"
+              class="ai-panel__confirm-row"
+            >
+              <label class="ai-panel__confirm-label" :for="`ai-action-${row.key}`">{{ fieldLabel(row.key) }}</label>
+              <input
+                v-if="typeof row.value === 'boolean'"
+                :id="`ai-action-${row.key}`"
+                v-model="pendingAction.payload[row.key]"
+                class="ai-panel__confirm-checkbox"
+                type="checkbox"
+              />
+              <textarea
+                v-else-if="row.key === 'description'"
+                :id="`ai-action-${row.key}`"
+                v-model="pendingAction.payload[row.key]"
+                class="ai-panel__confirm-input"
+                rows="2"
+              />
+              <input
+                v-else
+                :id="`ai-action-${row.key}`"
+                v-model="pendingAction.payload[row.key]"
+                class="ai-panel__confirm-input"
+                :type="inputTypeForKey(row.key, row.value)"
+              />
+            </div>
+          </template>
         </div>
 
         <div class="ai-panel__confirm-card-actions">
           <button
             class="ai-panel__btn ai-panel__btn--cancel"
             :disabled="isConfirming"
-            @click="aiStore.cancelExpense"
+            @click="aiStore.cancelAction"
           >
             <XCircle :size="15" /> 取消
           </button>
           <button
             class="ai-panel__btn ai-panel__btn--confirm"
             :disabled="isConfirming"
-            @click="aiStore.confirmExpense"
+            @click="aiStore.confirmAction"
           >
             <Loader2 v-if="isConfirming" :size="15" class="ai-panel__spin" />
             <CheckCircle v-else :size="15" />
-            {{ isConfirming ? '记录中…' : '确认记录' }}
+            {{ isConfirming ? '执行中…' : '确认执行' }}
           </button>
         </div>
       </div>
@@ -283,8 +575,11 @@ function isUserMessage(msg: AiChatMessage) {
   // ── Messages ─────────────────────────────────────────────────────────────
 
   &__messages {
-    flex: 1;
+    flex: 1 1 auto;
+    min-height: 0;
     overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
     padding: $spacing-lg;
     display: flex;
     flex-direction: column;
@@ -397,6 +692,9 @@ function isUserMessage(msg: AiChatMessage) {
 
   &__confirm-card {
     background: white;
+    max-height: min(72vh, 620px);
+    display: flex;
+    flex-direction: column;
     border-radius: $radius-lg;
     border: 1.5px solid $primary-light;
     overflow: hidden;
@@ -429,12 +727,33 @@ function isUserMessage(msg: AiChatMessage) {
     display: flex;
     flex-direction: column;
     gap: $spacing-sm;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    @include custom-scrollbar;
+  }
+
+  &__confirm-summary {
+    padding: $spacing-sm $spacing-md;
+    background: rgba($primary, 0.08);
+    border-radius: $radius-md;
+    color: $text-primary;
+    font-size: $font-size-small;
+    font-weight: $font-weight-medium;
+
+    .dark-mode & { color: $dark-text; }
   }
 
   &__confirm-row {
     display: flex;
     align-items: baseline;
     gap: $spacing-sm;
+
+    &--stacked {
+      align-items: stretch;
+      flex-direction: column;
+      gap: $spacing-xs;
+    }
   }
 
   &__confirm-label {
@@ -444,6 +763,51 @@ function isUserMessage(msg: AiChatMessage) {
     flex-shrink: 0;
 
     .dark-mode & { color: $dark-text-secondary; }
+  }
+
+  &__confirm-input {
+    width: 100%;
+    min-width: 0;
+    padding: 7px $spacing-sm;
+    border: 1px solid $primary-light;
+    border-radius: $radius-md;
+    background: $cream-light;
+    color: $text-primary;
+    font-size: $font-size-small;
+    font-family: inherit;
+
+    &:focus {
+      outline: none;
+      border-color: $primary;
+      box-shadow: 0 0 0 2px rgba($primary, 0.12);
+    }
+
+    .dark-mode & {
+      background: $dark-input;
+      border-color: rgba($primary-light, 0.35);
+      color: $dark-text;
+    }
+
+    &--amount {
+      font-weight: $font-weight-bold;
+      color: $primary-dark;
+    }
+  }
+
+  &__confirm-checkbox {
+    width: 18px;
+    height: 18px;
+    accent-color: $primary;
+  }
+
+  &__confirm-check {
+    display: flex;
+    align-items: center;
+    gap: $spacing-xs;
+    font-size: $font-size-small;
+    color: $text-primary;
+
+    .dark-mode & { color: $dark-text; }
   }
 
   &__confirm-value {
@@ -497,6 +861,9 @@ function isUserMessage(msg: AiChatMessage) {
     display: flex;
     gap: $spacing-sm;
     padding: $spacing-sm $spacing-md $spacing-md;
+    border-top: 1px solid rgba($primary, 0.12);
+    background: inherit;
+    flex-shrink: 0;
   }
 
   &__btn {
@@ -527,6 +894,62 @@ function isUserMessage(msg: AiChatMessage) {
       color: $text-white;
 
       &:hover:not(:disabled) { background: $primary-dark; }
+    }
+  }
+
+  &__batch-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: $spacing-sm;
+    font-size: $font-size-caption;
+    color: $text-secondary;
+
+    .dark-mode & { color: $dark-text-secondary; }
+  }
+
+  &__expense-item {
+    display: flex;
+    flex-direction: column;
+    gap: $spacing-sm;
+    padding: $spacing-sm;
+    border: 1px solid rgba($primary, 0.16);
+    border-radius: $radius-md;
+    background: rgba($primary, 0.04);
+
+    .dark-mode & {
+      background: rgba($primary-dark, 0.12);
+      border-color: rgba($primary-light, 0.2);
+    }
+  }
+
+  &__expense-item-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: $spacing-sm;
+    font-size: $font-size-small;
+    color: $text-primary;
+
+    .dark-mode & { color: $dark-text; }
+  }
+
+  &__mini-btn {
+    border: none;
+    border-radius: $radius-sm;
+    padding: 4px $spacing-sm;
+    background: rgba($primary, 0.12);
+    color: $primary-dark;
+    font-size: $font-size-caption;
+    cursor: pointer;
+
+    &:hover { background: rgba($primary, 0.2); }
+
+    &--danger {
+      background: rgba($error, 0.1);
+      color: $error;
+
+      &:hover { background: rgba($error, 0.18); }
     }
   }
 

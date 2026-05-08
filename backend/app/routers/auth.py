@@ -50,7 +50,7 @@ async def register(user_data: UserCreate, db: AsyncSession = Depends(get_db)):
         )
         db.add(family)
         await db.flush()
-        user_role = "admin"  # Creator is admin
+        user_role = "super_admin"  # Creator is super admin
     elif user_data.invite_code:
         # Join existing family
         result = await db.execute(
@@ -73,6 +73,8 @@ async def register(user_data: UserCreate, db: AsyncSession = Depends(get_db)):
     )
     db.add(user)
     await db.flush()
+    if family and user_role == "super_admin":
+        family.created_by = user.id
     await db.refresh(user)
     
     # Create tokens

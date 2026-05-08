@@ -25,6 +25,7 @@ class UserUpdate(BaseModel):
     """Schema for updating user profile"""
     username: Optional[str] = Field(None, min_length=2, max_length=50)
     avatar_url: Optional[str] = None
+    ai_agent_name: Optional[str] = Field(None, min_length=1, max_length=50)
 
 
 class UserResponse(BaseModel):
@@ -34,6 +35,7 @@ class UserResponse(BaseModel):
     email: str
     family_id: Optional[int] = None
     avatar_url: Optional[str] = None
+    ai_agent_name: str = "糯米团子饲养员"
     points_balance: int = 0
     points_spent_total: int = 0
     role: str = "member"
