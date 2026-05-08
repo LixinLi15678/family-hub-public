@@ -25,34 +25,34 @@ router = APIRouter(prefix="/chores", tags=["Chores"])
 def build_chore_response(chore: Chore) -> ChoreResponse:
     """Build ChoreResponse with related user objects"""
     response = ChoreResponse.model_validate(chore)
-
+    
     # Add assigned_to_user if available
     if chore.assigned_user:
         response.assigned_to_user = UserBriefResponse.model_validate(chore.assigned_user)
-
+    
     # Add created_by_user if available
     if chore.created_by_user:
         response.created_by_user = UserBriefResponse.model_validate(chore.created_by_user)
-
+    
     return response
 
 
 def build_completion_response(completion: ChoreCompletion) -> ChoreCompletionResponse:
     """Build ChoreCompletionResponse with related objects"""
     response = ChoreCompletionResponse.model_validate(completion)
-
+    
     # Add chore if available
     if completion.chore:
         response.chore = build_chore_response(completion.chore)
-
+    
     # Add completed_by_user if available
     if completion.completed_by_user:
         response.completed_by_user = UserBriefResponse.model_validate(completion.completed_by_user)
-
+    
     # Add verified_by_user if available
     if completion.verified_by_user:
         response.verified_by_user = UserBriefResponse.model_validate(completion.verified_by_user)
-
+    
     return response
 
 
@@ -114,7 +114,7 @@ async def get_chores(
     """Get all chores for the family"""
     if not current_user.family_id:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="You are not in a family")
-
+    
     query = (
         select(Chore)
         .options(
@@ -123,17 +123,17 @@ async def get_chores(
         )
         .where(Chore.family_id == current_user.family_id)
     )
-
+    
     if is_active is not None:
         query = query.where(Chore.is_active == is_active)
     if assigned_to:
         query = query.where(Chore.assigned_to == assigned_to)
-
+    
     query = query.order_by(Chore.due_date, Chore.created_at.desc())
-
+    
     result = await db.execute(query)
     chores = result.scalars().all()
-
+    
     return SuccessResponse(
         data=[build_chore_response(c) for c in chores],
         message="获取成功"
@@ -149,7 +149,7 @@ async def create_chore(
     """Create a new chore"""
     if not current_user.family_id:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="You are not in a family")
-
+    
     chore = Chore(
         family_id=current_user.family_id,
         name=chore_data.name,
@@ -163,7 +163,7 @@ async def create_chore(
     )
     db.add(chore)
     await db.flush()
-
+    
     # Reload with relationships
     result = await db.execute(
         select(Chore)
@@ -174,7 +174,7 @@ async def create_chore(
         .where(Chore.id == chore.id)
     )
     chore = result.scalar_one()
-
+    
     return SuccessResponse(
         data=build_chore_response(chore),
         message="家务任务创建成功"
@@ -191,7 +191,7 @@ async def update_chore(
     """Update a chore"""
     if not current_user.family_id:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="You are not in a family")
-
+    
     result = await db.execute(
         select(Chore)
         .options(
@@ -204,17 +204,17 @@ async def update_chore(
         )
     )
     chore = result.scalar_one_or_none()
-
+    
     if not chore:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Chore not found")
-
+    
     # Update fields
     update_data = chore_data.model_dump(exclude_unset=True)
     for key, value in update_data.items():
         setattr(chore, key, value)
-
+    
     await db.flush()
-
+    
     # Reload with relationships (in case assigned_to changed)
     result = await db.execute(
         select(Chore)
@@ -225,7 +225,7 @@ async def update_chore(
         .where(Chore.id == chore.id)
     )
     chore = result.scalar_one()
-
+    
     return SuccessResponse(
         data=build_chore_response(chore),
         message="家务任务已更新"
@@ -241,7 +241,7 @@ async def delete_chore(
     """Delete a chore"""
     if not current_user.family_id:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="You are not in a family")
-
+    
     result = await db.execute(
         select(Chore).where(
             Chore.id == chore_id,
@@ -249,12 +249,12 @@ async def delete_chore(
         )
     )
     chore = result.scalar_one_or_none()
-
+    
     if not chore:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Chore not found")
-
+    
     await db.delete(chore)
-
+    
     return SuccessResponse(data={}, message="家务任务已删除")
 
 
@@ -267,7 +267,7 @@ async def complete_chore(
     """Complete a chore and earn points"""
     if not current_user.family_id:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="You are not in a family")
-
+    
     result = await db.execute(
         select(Chore)
         .options(
@@ -280,13 +280,13 @@ async def complete_chore(
         )
     )
     chore = result.scalar_one_or_none()
-
+    
     if not chore:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Chore not found")
-
+    
     if not chore.is_active:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Chore is not active")
-
+    
     # Determine who receives points:
     # - 指派任务由谁点击完成，奖励就记给谁
     # - 但同一周期内仍然只能完成一次，避免重复领取
@@ -294,7 +294,7 @@ async def complete_chore(
     if chore.assigned_to is not None and chore.assigned_user:
         # Ensure assigned user relationship stays available in response payloads
         _ = chore.assigned_user.id
-
+    
     # 防重复提交：检查当前周期内是否已完成过
     today = date.today()
     window_start = recurrence_window_start(chore, today)
@@ -325,7 +325,7 @@ async def complete_chore(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=detail
             )
-
+    
     # Create completion record
     completion = ChoreCompletion(
         chore_id=chore.id,
@@ -334,10 +334,10 @@ async def complete_chore(
     )
     db.add(completion)
     await db.flush()
-
+    
     # Add points to award user
     award_user.points_balance += chore.points_reward
-
+    
     # Create point transaction
     transaction = PointTransaction(
         user_id=award_user.id,
@@ -348,15 +348,15 @@ async def complete_chore(
         description=f"完成家务: {chore.name}"
     )
     db.add(transaction)
-
+    
     # Update recurrence state after completion
     if chore.recurrence == "once":
         chore.is_active = False
     elif chore.recurrence in {"daily", "weekly", "monthly"}:
         chore.due_date = get_next_due_date(chore, today)
-
+    
     await db.flush()
-
+    
     # Reload completion with all relationships
     result = await db.execute(
         select(ChoreCompletion)
@@ -368,7 +368,7 @@ async def complete_chore(
         .where(ChoreCompletion.id == completion.id)
     )
     completion = result.scalar_one()
-
+    
     return SuccessResponse(
         data=build_completion_response(completion),
         message=f"家务完成！获得 {chore.points_reward} 钻石"
@@ -387,7 +387,7 @@ async def get_chore_history(
 ):
     """
     Get chore completion history
-
+    
     Args:
         page: 页码
         page_size: 每页数量
@@ -397,27 +397,27 @@ async def get_chore_history(
     """
     if not current_user.family_id:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="You are not in a family")
-
+    
     # Base query with joins for counting
     base_query = (
         select(ChoreCompletion)
         .join(Chore)
         .where(Chore.family_id == current_user.family_id)
     )
-
+    
     if user_id:
         base_query = base_query.where(ChoreCompletion.completed_by == user_id)
-
+    
     # 日期筛选
     if start_date:
         base_query = base_query.where(func.date(ChoreCompletion.completed_at) >= start_date)
     if end_date:
         base_query = base_query.where(func.date(ChoreCompletion.completed_at) <= end_date)
-
+    
     # Count total
     count_query = select(func.count()).select_from(base_query.subquery())
     total = (await db.execute(count_query)).scalar()
-
+    
     # Get paginated results with all relationships
     query = (
         select(ChoreCompletion)
@@ -430,22 +430,22 @@ async def get_chore_history(
         .join(Chore)
         .where(Chore.family_id == current_user.family_id)
     )
-
+    
     if user_id:
         query = query.where(ChoreCompletion.completed_by == user_id)
-
+    
     # 日期筛选 (与计数查询保持一致)
     if start_date:
         query = query.where(func.date(ChoreCompletion.completed_at) >= start_date)
     if end_date:
         query = query.where(func.date(ChoreCompletion.completed_at) <= end_date)
-
+    
     query = query.order_by(ChoreCompletion.completed_at.desc())
     query = query.offset((page - 1) * page_size).limit(page_size)
-
+    
     result = await db.execute(query)
     completions = result.scalars().all()
-
+    
     return PaginatedResponse(
         data=PaginatedData(
             items=[build_completion_response(c) for c in completions],

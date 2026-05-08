@@ -12,6 +12,7 @@ import { storeToRefs } from 'pinia'
 import { MessageCircle, X } from 'lucide-vue-next'
 import { useAiAgentStore } from '@/stores/aiAgent'
 import { useUIStore } from '@/stores/ui'
+import { useUserStore } from '@/stores/user'
 import AiAgentPanel from './AiAgentPanel.vue'
 
 const DRAG_THRESHOLD = 6   // px of movement before treated as drag
@@ -25,8 +26,11 @@ const TABLET_BREAKPOINT = 768
 
 const aiStore = useAiAgentStore()
 const uiStore = useUIStore()
+const userStore = useUserStore()
 const { isOpen, isLoading, pendingAction, ballPosition } = storeToRefs(aiStore)
 const { isSidebarCollapsed } = storeToRefs(uiStore)
+const { user } = storeToRefs(userStore)
+const agentName = computed(() => user.value?.ai_agent_name || '糯米团子饲养员')
 
 // ── Floating ball position ────────────────────────────────────────────────
 
@@ -160,8 +164,52 @@ watch(isOpen, clampToBounds)
 
 // ── Panel position (anchored to ball) ────────────────────────────────────
 
-const PANEL_W = 360
-const PANEL_H = 540
+const DEFAULT_PANEL_W = 360
+const DEFAULT_PANEL_H = 540
+const MIN_PANEL_W = 320
+const MIN_PANEL_H = 360
+const MAX_PANEL_W = 760
+const MAX_PANEL_H = 840
+
+const panelWidthSetting = ref(DEFAULT_PANEL_W)
+const panelHeightSetting = ref(DEFAULT_PANEL_H)
+let isResizingPanel = false
+let resizeDirection = ''
+let resizeStartX = 0
+let resizeStartY = 0
+let resizeStartW = 0
+let resizeStartH = 0
+
+function onPanelResizeStart(e: PointerEvent, direction: string) {
+  if (isMobileLayout()) return
+  e.preventDefault()
+  e.stopPropagation()
+  isResizingPanel = true
+  resizeDirection = direction
+  resizeStartX = e.clientX
+  resizeStartY = e.clientY
+  resizeStartW = panelWidthSetting.value
+  resizeStartH = panelHeightSetting.value
+  ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+  window.addEventListener('pointermove', onPanelResizeMove)
+  window.addEventListener('pointerup', onPanelResizeEnd, { once: true })
+}
+
+function onPanelResizeMove(e: PointerEvent) {
+  if (!isResizingPanel) return
+  const dx = e.clientX - resizeStartX
+  const dy = e.clientY - resizeStartY
+  const horizontalDelta = resizeDirection.includes('w') ? -dx : resizeDirection.includes('e') ? dx : 0
+  const verticalDelta = resizeDirection.includes('n') ? -dy : resizeDirection.includes('s') ? dy : 0
+  panelWidthSetting.value = clamp(resizeStartW + horizontalDelta, MIN_PANEL_W, Math.min(MAX_PANEL_W, window.innerWidth - EDGE_MARGIN * 2))
+  panelHeightSetting.value = clamp(resizeStartH + verticalDelta, MIN_PANEL_H, Math.min(MAX_PANEL_H, viewportHeight() - HEADER_HEIGHT - EDGE_MARGIN * 2))
+}
+
+function onPanelResizeEnd() {
+  isResizingPanel = false
+  resizeDirection = ''
+  window.removeEventListener('pointermove', onPanelResizeMove)
+}
 
 const panelStyle = computed(() => {
   const bounds = getLauncherBounds()
@@ -175,8 +223,8 @@ const panelStyle = computed(() => {
     }
   }
 
-  const panelWidth = Math.min(PANEL_W, window.innerWidth - bounds.minX - EDGE_MARGIN)
-  const panelHeight = Math.min(PANEL_H, viewportHeight() - HEADER_HEIGHT - EDGE_MARGIN * 2)
+  const panelWidth = Math.min(panelWidthSetting.value, window.innerWidth - bounds.minX - EDGE_MARGIN)
+  const panelHeight = Math.min(panelHeightSetting.value, viewportHeight() - HEADER_HEIGHT - EDGE_MARGIN * 2)
 
   // Prefer opening panel to the left of the ball; flip if too close to left/content edge.
   let left = ballX.value - panelWidth - 8
@@ -205,6 +253,16 @@ const panelStyle = computed(() => {
         :style="panelStyle"
       >
         <AiAgentPanel />
+        <template v-if="!isMobileLayout()">
+          <span class="ai-floating-panel__resize ai-floating-panel__resize--n" @pointerdown="onPanelResizeStart($event, 'n')" />
+          <span class="ai-floating-panel__resize ai-floating-panel__resize--e" @pointerdown="onPanelResizeStart($event, 'e')" />
+          <span class="ai-floating-panel__resize ai-floating-panel__resize--s" @pointerdown="onPanelResizeStart($event, 's')" />
+          <span class="ai-floating-panel__resize ai-floating-panel__resize--w" @pointerdown="onPanelResizeStart($event, 'w')" />
+          <span class="ai-floating-panel__resize ai-floating-panel__resize--ne" @pointerdown="onPanelResizeStart($event, 'ne')" />
+          <span class="ai-floating-panel__resize ai-floating-panel__resize--nw" @pointerdown="onPanelResizeStart($event, 'nw')" />
+          <span class="ai-floating-panel__resize ai-floating-panel__resize--se" @pointerdown="onPanelResizeStart($event, 'se')" />
+          <span class="ai-floating-panel__resize ai-floating-panel__resize--sw" @pointerdown="onPanelResizeStart($event, 'sw')" />
+        </template>
       </div>
     </transition>
 
@@ -213,7 +271,7 @@ const panelStyle = computed(() => {
       class="ai-ball"
       :class="{ 'ai-ball--open': isOpen, 'ai-ball--pulse': pendingAction }"
       :style="{ left: `${ballX}px`, top: `${ballY}px` }"
-      :aria-label="isOpen ? '关闭助手' : '打开糯米团子饲养员'"
+      :aria-label="isOpen ? `关闭${agentName}` : `打开${agentName}`"
       @pointerdown="onPointerDown"
       @pointermove="onPointerMove"
       @pointerup="onPointerUp"
@@ -310,9 +368,30 @@ const panelStyle = computed(() => {
   border-radius: $radius-xl;
   box-shadow: $shadow-xl;
   overflow: hidden;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
 
   @media (max-width: 768px) {
     box-shadow: none;
+  }
+
+  &__resize {
+    position: absolute;
+    z-index: 2;
+    background: transparent;
+    touch-action: none;
+
+    &--n, &--s { left: 12px; right: 12px; height: 8px; cursor: ns-resize; }
+    &--n { top: -4px; }
+    &--s { bottom: -4px; }
+    &--e, &--w { top: 12px; bottom: 12px; width: 8px; cursor: ew-resize; }
+    &--e { right: -4px; }
+    &--w { left: -4px; }
+    &--ne, &--nw, &--se, &--sw { width: 18px; height: 18px; }
+    &--ne { top: -4px; right: -4px; cursor: nesw-resize; }
+    &--nw { top: -4px; left: -4px; cursor: nwse-resize; }
+    &--se { right: -4px; bottom: -4px; cursor: nwse-resize; }
+    &--sw { left: -4px; bottom: -4px; cursor: nesw-resize; }
   }
 }
 

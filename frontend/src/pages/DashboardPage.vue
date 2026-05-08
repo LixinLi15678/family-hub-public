@@ -202,8 +202,8 @@ function getMemberLevel(member: any): number {
                 {{ member.nickname || member.user.username }}
               </span>
               <LevelBadge :level="getMemberLevel(member)" size="sm" />
-              <span v-if="member.role === 'admin'" class="dashboard__member-badge">
-                管理员
+              <span v-if="member.role === 'super_admin' || member.role === 'admin'" class="dashboard__member-badge">
+                {{ member.role === 'super_admin' ? '超级管理员' : '管理员' }}
               </span>
             </div>
             

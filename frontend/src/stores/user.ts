@@ -70,7 +70,9 @@ export const useUserStore = defineStore('user', () => {
     return familyMembers.value.find((m) => m.user_id === user.value!.id)
   })
 
-  const isAdmin = computed(() => currentMember.value?.role === 'admin')
+  const isAdmin = computed(() => ['admin', 'super_admin'].includes(currentMember.value?.role || ''))
+
+  const isSuperAdmin = computed(() => currentMember.value?.role === 'super_admin')
 
   const pointsBalance = computed(() => user.value?.points_balance || 0)
 
@@ -90,6 +92,7 @@ export const useUserStore = defineStore('user', () => {
         username: member?.username || '',
         email: member?.email || '',
         avatar_url: member?.avatar_url,
+        ai_agent_name: member?.ai_agent_name ?? member?.user?.ai_agent_name ?? '糯米团子饲养员',
         family_id: member?.family_id ?? family.value?.id,
         points_balance: member?.points_balance ?? 0,
         points_spent_total: member?.points_spent_total ?? 0,
@@ -501,6 +504,26 @@ export const useUserStore = defineStore('user', () => {
   }
 
   /**
+   * Update current user profile
+   */
+  async function updateProfile(data: Partial<{ username: string; avatar_url: string; ai_agent_name: string }>): Promise<boolean> {
+    isLoading.value = true
+    error.value = null
+
+    try {
+      const response = await userApi.updateProfile(data)
+      const latest = response.data.data || response.data
+      setCurrentUser(latest, { allowCelebrate: false })
+      return true
+    } catch (err: any) {
+      error.value = err?.response?.data?.detail || err?.detail || '更新个人设置失败'
+      return false
+    } finally {
+      isLoading.value = false
+    }
+  }
+
+  /**
    * Refresh current user profile (lightweight, no family request)
    */
   async function refreshCurrentUserProfile(options?: { allowCelebrate?: boolean }): Promise<User | null> {
@@ -559,6 +582,7 @@ export const useUserStore = defineStore('user', () => {
     isAuthenticated,
     currentMember,
     isAdmin,
+    isSuperAdmin,
     pointsBalance,
     displayName,
 
@@ -571,6 +595,7 @@ export const useUserStore = defineStore('user', () => {
     fetchFamilyMembers,
     createFamily,
     joinFamily,
+    updateProfile,
     updatePointsBalance,
     refreshCurrentUserProfile,
     consumeNextLevelUpEvent,

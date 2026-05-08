@@ -10,6 +10,7 @@ export interface User {
   username: string
   email: string
   avatar_url?: string
+  ai_agent_name: string
   family_id?: number
   points_balance: number
   points_spent_total?: number
@@ -37,7 +38,7 @@ export interface FamilyMember {
   id: number
   user_id: number
   family_id?: number
-  role: 'admin' | 'member'
+  role: 'super_admin' | 'admin' | 'member'
   nickname?: string
   username?: string
   email?: string
@@ -387,7 +388,10 @@ export interface AdminMember {
   username: string
   email: string
   avatar_url?: string
-  role: 'admin' | 'member' | string
+  role: 'super_admin' | 'admin' | 'member' | string
+  is_super_admin: boolean
+  can_change_role: boolean
+  can_remove: boolean
   points_balance: number
   points_spent_total: number
   coupons: AdminCoupon[]
@@ -412,6 +416,8 @@ export interface AdminLevelEffectTier {
 }
 
 export interface AdminMemberCenter {
+  current_user_role: string
+  can_manage_admins: boolean
   members: AdminMember[]
   recent_operations: AdminOperationLog[]
   level_effect_tiers: AdminLevelEffectTier[]
@@ -434,6 +440,16 @@ export interface AdminSetExperienceResponse {
 export interface AdminDeleteCouponResponse {
   deleted: boolean
   remaining_quantity: number
+}
+
+export interface AdminUpdateMemberRoleResponse {
+  user_id: number
+  role: string
+}
+
+export interface AdminRemoveMemberResponse {
+  user_id: number
+  removed: boolean
 }
 
 // ----------------------------------------
@@ -707,10 +723,31 @@ export interface AiExpenseProposal {
   payer_user_id?: number | null
 }
 
+export type AiActionType =
+  | 'create_expense'
+  | 'create_expenses'
+  | 'create_todo'
+  | 'create_product'
+  | 'purchase_product'
+  | 'create_trip'
+  | 'create_trip_budget'
+
+export interface AiActionProposal {
+  type: AiActionType
+  summary: string
+  payload: Record<string, unknown>
+}
+
 export interface AiChatResponse {
   reply: string
-  pending_action?: AiExpenseProposal | null
+  pending_action?: AiActionProposal | null
   memory_saved: boolean
+}
+
+export interface AiConfirmActionResponse {
+  type: string
+  id?: number | null
+  message: string
 }
 
 export interface AiConfirmExpenseResponse {

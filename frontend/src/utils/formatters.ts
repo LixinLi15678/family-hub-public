@@ -4,6 +4,11 @@
 
 import type { Currency } from '@/types'
 
+function getAppLocale(): string {
+  return localStorage.getItem('family-hub-language') === 'en-US' ? 'en-US' : 'zh-CN'
+}
+
+
 // ----------------------------------------
 // Currency Formatting
 // ----------------------------------------
@@ -125,7 +130,7 @@ export function formatDate(
     locale?: string
   } = {}
 ): string {
-  const { format = 'short', locale = 'zh-CN' } = options
+  const { format = 'short', locale = getAppLocale() } = options
   const d = parseDateInput(date)
   const now = new Date()
 
@@ -175,23 +180,23 @@ export function formatRelativeTime(date: Date, now: Date = new Date()): string {
   const diffDays = Math.floor(diffHours / 24)
 
   if (diffSeconds < 60) {
-    return '刚刚'
+    return getAppLocale() === 'en-US' ? 'just now' : '刚刚'
   } else if (diffMinutes < 60) {
-    return `${diffMinutes}分钟前`
+    return getAppLocale() === 'en-US' ? `${diffMinutes} min ago` : `${diffMinutes}分钟前`
   } else if (diffHours < 24) {
-    return `${diffHours}小时前`
+    return getAppLocale() === 'en-US' ? `${diffHours} hr ago` : `${diffHours}小时前`
   } else if (diffDays === 1) {
-    return '昨天'
+    return getAppLocale() === 'en-US' ? 'yesterday' : '昨天'
   } else if (diffDays === 2) {
-    return '前天'
+    return getAppLocale() === 'en-US' ? '2 days ago' : '前天'
   } else if (diffDays < 7) {
-    return `${diffDays}天前`
+    return getAppLocale() === 'en-US' ? `${diffDays} days ago` : `${diffDays}天前`
   } else if (diffDays < 30) {
-    return `${Math.floor(diffDays / 7)}周前`
+    return getAppLocale() === 'en-US' ? `${Math.floor(diffDays / 7)} weeks ago` : `${Math.floor(diffDays / 7)}周前`
   } else if (diffDays < 365) {
-    return `${Math.floor(diffDays / 30)}个月前`
+    return getAppLocale() === 'en-US' ? `${Math.floor(diffDays / 30)} months ago` : `${Math.floor(diffDays / 30)}个月前`
   } else {
-    return `${Math.floor(diffDays / 365)}年前`
+    return getAppLocale() === 'en-US' ? `${Math.floor(diffDays / 365)} years ago` : `${Math.floor(diffDays / 365)}年前`
   }
 }
 
@@ -227,9 +232,9 @@ export function isYesterday(date: string | Date): boolean {
  */
 export function formatDateGroup(date: string | Date): string {
   if (isToday(date)) {
-    return '今天'
+    return getAppLocale() === 'en-US' ? 'Today' : '今天'
   } else if (isYesterday(date)) {
-    return '昨天'
+    return getAppLocale() === 'en-US' ? 'Yesterday' : '昨天'
   } else {
     return formatDate(date, { format: 'full' })
   }

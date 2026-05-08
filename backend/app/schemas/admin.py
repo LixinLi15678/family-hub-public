@@ -26,6 +26,9 @@ class AdminMemberResponse(BaseModel):
     email: str
     avatar_url: Optional[str] = None
     role: str
+    is_super_admin: bool = False
+    can_change_role: bool = True
+    can_remove: bool = True
     points_balance: int
     points_spent_total: int
     coupons: List[AdminCouponResponse] = Field(default_factory=list)
@@ -43,6 +46,8 @@ class AdminOperationLogResponse(BaseModel):
 
 
 class AdminMemberCenterResponse(BaseModel):
+    current_user_role: str
+    can_manage_admins: bool
     members: List[AdminMemberResponse]
     recent_operations: List[AdminOperationLogResponse]
     level_effect_tiers: List[dict]
@@ -82,3 +87,17 @@ class AdminCreateCouponRequest(BaseModel):
 class AdminDeleteCouponResponse(BaseModel):
     deleted: bool
     remaining_quantity: int
+
+
+class AdminUpdateMemberRoleRequest(BaseModel):
+    role: str = Field(..., pattern="^(admin|member)$")
+
+
+class AdminUpdateMemberRoleResponse(BaseModel):
+    user_id: int
+    role: str
+
+
+class AdminRemoveMemberResponse(BaseModel):
+    user_id: int
+    removed: bool

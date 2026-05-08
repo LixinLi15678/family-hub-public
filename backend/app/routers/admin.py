@@ -2,11 +2,12 @@
 Admin routes for system management
 """
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import select, func
+from sqlalchemy import select, func, case
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
 from app.models.user import User
+from app.models.family import Family
 from app.models.expense import Income, Expense
 from app.models.chore import PointTransaction
 from app.models.admin_tools import UserLevelAdjustment, UserCoupon
@@ -22,6 +23,9 @@ from app.schemas.admin import (
     AdminSetExperienceResponse,
     AdminCreateCouponRequest,
     AdminDeleteCouponResponse,
+    AdminUpdateMemberRoleRequest,
+    AdminUpdateMemberRoleResponse,
+    AdminRemoveMemberResponse,
 )
 from app.utils.security import get_current_user
 
@@ -42,11 +46,31 @@ def ensure_family_admin(current_user: User):
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="您不在任何家庭中"
         )
-    if current_user.role != "admin":
+    if current_user.role not in {"admin", "super_admin"}:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="仅管理员可执行此操作"
         )
+
+
+def ensure_super_admin(current_user: User):
+    ensure_family_admin(current_user)
+    if current_user.role != "super_admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="仅超级管理员可执行此操作"
+        )
+
+
+def is_super_admin_user(user: User, family: Family | None = None) -> bool:
+    return user.role == "super_admin" or bool(family and family.created_by == user.id)
+
+
+async def get_current_family(db: AsyncSession, family_id: int) -> Family:
+    family = await db.scalar(select(Family).where(Family.id == family_id))
+    if not family:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="家庭不存在")
+    return family
 
 
 async def get_family_member(
@@ -233,10 +257,15 @@ async def get_member_center(
     ensure_family_admin(current_user)
     family_id = int(current_user.family_id)
 
+    family = await get_current_family(db, family_id)
+
     users_result = await db.execute(
         select(User)
         .where(User.family_id == family_id)
-        .order_by(User.role.desc(), User.created_at.asc())
+        .order_by(
+            case((User.role == "super_admin", 0), (User.role == "admin", 1), else_=2),
+            User.created_at.asc(),
+        )
     )
     members = users_result.scalars().all()
 
@@ -312,6 +341,9 @@ async def get_member_center(
             email=member.email,
             avatar_url=member.avatar_url,
             role=member.role,
+            is_super_admin=is_super_admin_user(member, family),
+            can_change_role=current_user.role == "super_admin" and not is_super_admin_user(member, family),
+            can_remove=not is_super_admin_user(member, family) and member.id != current_user.id and (current_user.role == "super_admin" or member.role != "admin"),
             points_balance=int(member.points_balance or 0),
             points_spent_total=int(member.points_spent_total or 0),
             coupons=coupons_by_user.get(int(member.id), []),
@@ -321,11 +353,70 @@ async def get_member_center(
 
     return SuccessResponse(
         data=AdminMemberCenterResponse(
+            current_user_role=current_user.role,
+            can_manage_admins=current_user.role == "super_admin",
             members=response_members,
             recent_operations=recent_operations,
             level_effect_tiers=LEVEL_EFFECT_TIERS,
         ),
         message="获取成功",
+    )
+
+
+@router.patch("/members/{user_id}/role", response_model=SuccessResponse[AdminUpdateMemberRoleResponse])
+async def update_member_role(
+    user_id: int,
+    payload: AdminUpdateMemberRoleRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Promote or demote a member. Only super admins can change admin status."""
+    ensure_super_admin(current_user)
+    family_id = int(current_user.family_id)
+    family = await get_current_family(db, family_id)
+    member = await get_family_member(db, family_id, user_id)
+
+    if is_super_admin_user(member, family):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="超级管理员权限不可以更改"
+        )
+
+    member.role = payload.role
+    await db.flush()
+
+    return SuccessResponse(
+        data=AdminUpdateMemberRoleResponse(user_id=member.id, role=member.role),
+        message="成员权限已更新",
+    )
+
+
+@router.delete("/members/{user_id}", response_model=SuccessResponse[AdminRemoveMemberResponse])
+async def remove_family_member(
+    user_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Remove a user from the current family without deleting their account."""
+    ensure_family_admin(current_user)
+    family_id = int(current_user.family_id)
+    family = await get_current_family(db, family_id)
+    member = await get_family_member(db, family_id, user_id)
+
+    if member.id == current_user.id:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="不能移除自己")
+    if is_super_admin_user(member, family):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="超级管理员不可移除")
+    if member.role == "admin" and current_user.role != "super_admin":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="只有超级管理员可以移除管理员")
+
+    member.family_id = None
+    member.role = "member"
+    await db.flush()
+
+    return SuccessResponse(
+        data=AdminRemoveMemberResponse(user_id=member.id, removed=True),
+        message="家庭成员已移除",
     )
 
 

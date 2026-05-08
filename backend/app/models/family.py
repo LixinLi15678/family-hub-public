@@ -2,7 +2,7 @@
 Family model
 """
 from datetime import datetime
-from sqlalchemy import String, DateTime
+from sqlalchemy import String, DateTime, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -15,13 +15,14 @@ class Family(Base):
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     invite_code: Mapped[str] = mapped_column(String(8), unique=True, nullable=False)
+    created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime, default=datetime.utcnow, onupdate=datetime.utcnow
     )
 
     # Relationships
-    members = relationship("User", back_populates="family")
+    members = relationship("User", back_populates="family", foreign_keys="User.family_id")
     expense_categories = relationship("ExpenseCategory", back_populates="family")
     expenses = relationship("Expense", back_populates="family")
     incomes = relationship("Income", back_populates="family")

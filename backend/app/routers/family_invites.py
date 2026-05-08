@@ -28,7 +28,7 @@ async def generate_family_invite(
     """Return the current family's invite code for older clients."""
     if not current_user.family_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="You are not in any family")
-    if current_user.role != "admin":
+    if current_user.role not in {"admin", "super_admin"}:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only admin can generate invite code")
 
     result = await db.execute(select(Family).where(Family.id == current_user.family_id))
