@@ -242,6 +242,67 @@ class AiAgentService:
                 logger.warning("Ignoring invalid AI expense query end_date: %s", end_date)
         return filters
 
+    def _extract_expense_total_query(self, text: str) -> Optional[dict[str, Optional[str]]]:
+        """Deterministically parse simple keyword total questions.
+
+        This avoids sending common queries like “狼人杀花了多少钱” through the LLM,
+        which can exceed proxy timeouts even though the database lookup is simple.
+        Keep this intentionally narrow so normal write/chat requests still go to the model.
+        """
+        normalized = re.sub(r"\s+", "", (text or "").strip())
+        if not normalized or len(normalized) > 80:
+            return None
+
+        if not re.search(r"(多少钱|多少|几多)", normalized):
+            return None
+        if not re.search(r"(花了|花费|花|用了|消费|支出)", normalized):
+            return None
+
+        match = re.match(
+            r"^(?:帮我|麻烦|请|查一下|查下|查|看看|看一下|想问一下)?(?P<keyword>.+?)(?:一共|总共|总计|总)?(?:花了|花费了|花费|花|用了|消费了|消费|支出)(?:多少钱|多少|几多).*$",
+            normalized,
+        )
+        if not match:
+            return None
+
+        keyword = match.group("keyword").strip("，。？！?：:")
+        start_date: Optional[str] = None
+        end_date: Optional[str] = None
+        today = date.today()
+
+        time_phrases = {
+            "这个月": "this_month",
+            "本月": "this_month",
+            "当月": "this_month",
+            "今年": "this_year",
+            "本年": "this_year",
+            "上个月": "last_month",
+            "上月": "last_month",
+        }
+        selected_period = None
+        for phrase, period in time_phrases.items():
+            if phrase in keyword:
+                selected_period = period
+                keyword = keyword.replace(phrase, "")
+
+        if selected_period == "this_month":
+            start_date = today.replace(day=1).isoformat()
+            end_date = today.isoformat()
+        elif selected_period == "this_year":
+            start_date = today.replace(month=1, day=1).isoformat()
+            end_date = today.isoformat()
+        elif selected_period == "last_month":
+            first_this_month = today.replace(day=1)
+            last_month_end = date.fromordinal(first_this_month.toordinal() - 1)
+            start_date = last_month_end.replace(day=1).isoformat()
+            end_date = last_month_end.isoformat()
+
+        keyword = re.sub(r"^(我想问一下|想问一下|帮我|麻烦|请|查一下|查下|查|看看|看一下)", "", keyword).strip()
+        if not keyword or len(keyword) > 30:
+            return None
+
+        return {"keyword": keyword, "start_date": start_date, "end_date": end_date}
+
     async def _answer_expense_total_query(
         self,
         family_id: int,
@@ -278,25 +339,27 @@ class AiAgentService:
             return ChatResponse(reply=f"我查了一下，暂时没有找到和“{keyword}”相关的支出记录。")
 
         by_currency: dict[str, float] = {}
-        total_usd = 0.0
-        rate_cache: dict[date, dict[int, float]] = {}
+        currency_ids: set[int] = set()
         for expense, _category, currency_code in rows:
             amount = float(expense.amount or 0)
             by_currency[currency_code] = by_currency.get(currency_code, 0.0) + amount
-            total_usd += await convert_to_usd(
-                self._db,
-                amount,
-                int(expense.currency_id),
-                expense.expense_date,
-                rate_cache,
-            )
+            currency_ids.add(int(expense.currency_id))
 
+        # Keep keyword totals fast: use one latest-rate lookup instead of historical
+        # conversion per row/date, which can otherwise trigger slow external FX calls.
         cny_id = await self._db.scalar(select(Currency.id).where(Currency.code == "CNY"))
         total_cny: Optional[float] = None
         if cny_id:
-            cny_rates = await get_usd_rate_map_for_date(self._db, date.today(), currency_ids=[int(cny_id)], cache=rate_cache)
-            cny_rate = float(cny_rates.get(int(cny_id), 0) or 0)
+            rate_ids = set(currency_ids)
+            rate_ids.add(int(cny_id))
+            rates = await get_usd_rate_map_for_date(self._db, date.today(), currency_ids=rate_ids, cache={})
+            cny_rate = float(rates.get(int(cny_id), 0) or 0)
             if cny_rate > 0:
+                total_usd = 0.0
+                for code, amount in by_currency.items():
+                    currency_id = next((int(exp.currency_id) for exp, _cat, cur_code in rows if cur_code == code), None)
+                    rate = float(rates.get(int(currency_id), 0) or 0) if currency_id else 0
+                    total_usd += amount / rate if rate > 0 else amount
                 total_cny = total_usd * cny_rate
 
         original_parts = "，".join(f"{code} {amount:.2f}" for code, amount in sorted(by_currency.items()))
@@ -325,6 +388,18 @@ class AiAgentService:
 
         family_id = current_user.family_id
         today = date.today().isoformat()
+        latest_user_text = next((m.content for m in reversed(messages) if m.role == "user"), "")
+
+        direct_total_query = self._extract_expense_total_query(latest_user_text)
+        if direct_total_query:
+            direct_reply = await self._answer_expense_total_query(
+                family_id,
+                keyword=direct_total_query["keyword"],
+                start_date=direct_total_query.get("start_date"),
+                end_date=direct_total_query.get("end_date"),
+            )
+            if direct_reply is not None:
+                return direct_reply
 
         categories, members, memory_texts, products, trips = (
             await self._load_categories(family_id),
@@ -333,15 +408,6 @@ class AiAgentService:
             await self._load_products(family_id),
             await self._load_trips(family_id),
         )
-
-        latest_user_text = next((m.content for m in reversed(messages) if m.role == "user"), "")
-
-        # Do not short-circuit normal AI understanding with broad regex/keyword
-        # matchers. Those paths are brittle for compound requests (for example
-        # travel budget + per-category questions) and can flatten the user's
-        # actual intent. Keep deterministic parsing only for exact action block
-        # extraction and confirmed execution; let the model choose read/write
-        # actions from the full context.
 
         system_prompt = _build_system_prompt(
             today,
