@@ -51,8 +51,9 @@ services:
       db:
         condition: service_healthy
     volumes:
-      # Mount source code for hot reload
+      # Mount source code and migrations for hot reload
       - ./backend/app:/app/app
+      - ./backend/migrations:/app/migrations
       - uploads_data:/data/uploads
     command: uvicorn app.main:socket_app --host 0.0.0.0 --port 8000 --reload
 

@@ -1,6 +1,6 @@
 """Add family creator and super admin role
 
-Revision ID: 013_add_family_creator_super_admin
+Revision ID: 013_family_creator_super_admin
 Revises: 012_add_user_ai_agent_name
 Create Date: 2026-05-08 14:05:00.000000
 """
@@ -10,7 +10,7 @@ import sqlalchemy as sa
 from sqlalchemy import inspect, text
 
 
-revision = "013_add_family_creator_super_admin"
+revision = "013_family_creator_super_admin"
 down_revision = "012_add_user_ai_agent_name"
 branch_labels = None
 depends_on = None
@@ -30,14 +30,13 @@ def upgrade() -> None:
     # Backfill each existing family creator as the earliest admin, falling back to earliest member.
     bind.execute(text("""
         UPDATE families f
-        SET created_by = creator.id
-        FROM LATERAL (
+        SET created_by = (
             SELECT u.id
             FROM users u
             WHERE u.family_id = f.id
             ORDER BY CASE WHEN u.role = 'admin' THEN 0 ELSE 1 END, u.created_at ASC, u.id ASC
             LIMIT 1
-        ) AS creator
+        )
         WHERE f.created_by IS NULL
     """))
 
