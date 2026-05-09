@@ -94,6 +94,7 @@ export const useUserStore = defineStore('user', () => {
         avatar_url: member?.avatar_url,
         ai_agent_name: member?.ai_agent_name ?? member?.user?.ai_agent_name ?? '糯米团子饲养员',
         family_id: member?.family_id ?? family.value?.id,
+        role: member?.role ?? member?.user?.role ?? 'member',
         points_balance: member?.points_balance ?? 0,
         points_spent_total: member?.points_spent_total ?? 0,
         created_at: member?.created_at || '',
@@ -104,7 +105,7 @@ export const useUserStore = defineStore('user', () => {
         id: member?.id ?? userId,
         user_id: userId,
         family_id: member?.family_id ?? family.value?.id,
-        role: member?.role ?? 'member',
+        role: member?.role ?? member?.user?.role ?? 'member',
         nickname: member?.nickname,
         username: member?.username ?? member?.user?.username,
         email: member?.email ?? member?.user?.email,
@@ -129,12 +130,16 @@ export const useUserStore = defineStore('user', () => {
     current.username = user.value.username
     current.email = user.value.email
     current.avatar_url = user.value.avatar_url
+    if (user.value.role) {
+      current.role = user.value.role
+    }
 
     if (current.user) {
       current.user.username = user.value.username
       current.user.email = user.value.email
       current.user.avatar_url = user.value.avatar_url
       current.user.ai_agent_name = user.value.ai_agent_name
+      current.user.role = user.value.role
       current.user.points_balance = user.value.points_balance
       current.user.points_spent_total = user.value.points_spent_total ?? 0
     }
