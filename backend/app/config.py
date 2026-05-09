@@ -55,7 +55,7 @@ class Settings(BaseSettings):
     OPENROUTER_BASE_URL: str = "https://openrouter.ai/api/v1"
     AI_AGENT_MODEL: str = "minimax/minimax-m2.5:free"
     AI_AGENT_FALLBACK_MODELS: list[str] = ["tencent/hy3-preview:free", "nvidia/nemotron-3-super-120b-a12b:free"]
-    AI_AGENT_REQUEST_TIMEOUT_SECONDS: float = 85.0
+    AI_AGENT_REQUEST_TIMEOUT_SECONDS: float = 50.0
     OPENROUTER_MODEL_TIMEOUT_SECONDS: float = 55.0
     OPENROUTER_CONNECT_TIMEOUT_SECONDS: float = 10.0
     AI_AGENT_CONTEXT_MESSAGE_LIMIT: int = 12

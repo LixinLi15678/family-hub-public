@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, nextTick, watch } from 'vue'
 import { storeToRefs } from 'pinia'
-import { X, Send, Loader2, CheckCircle, XCircle, Brain, AlertCircle } from 'lucide-vue-next'
+import { X, Send, Loader2, CheckCircle, XCircle, Brain, AlertCircle, HelpCircle, ShieldCheck, Sparkles, MousePointerClick } from 'lucide-vue-next'
 import { useAiAgentStore } from '@/stores/aiAgent'
 import { useUserStore } from '@/stores/user'
 import { useExpenseStore } from '@/stores/expense'
@@ -17,6 +17,8 @@ const {
   isConfirming,
   pendingAction,
   error,
+  isGuideOpen,
+  isGuideRequired,
 } = storeToRefs(aiStore)
 
 const { user: currentUser } = storeToRefs(userStore)
@@ -25,6 +27,12 @@ const agentName = computed(() => currentUser.value?.ai_agent_name || '糯米团�
 
 const inputText = ref('')
 const messagesEl = ref<HTMLElement | null>(null)
+
+const guideExamples = [
+  '帮我记一笔：今天午饭 18 美元，餐饮分类',
+  '这个月奶茶花了多少？按分类汇总一下',
+  '帮我创建一个待办：周六买猫粮，指派给我',
+]
 
 async function scrollToBottom() {
   await nextTick()
@@ -217,9 +225,79 @@ function isUserMessage(msg: AiChatMessage) {
           <div class="ai-panel__subtitle">家庭管理小助手</div>
         </div>
       </div>
-      <button class="ai-panel__close" @click="aiStore.closePanel" aria-label="关闭">
-        <X :size="18" />
-      </button>
+      <div class="ai-panel__header-actions">
+        <button class="ai-panel__icon-btn" @click="aiStore.openGuide()" aria-label="AI Agent 使用说明">
+          <HelpCircle :size="18" />
+        </button>
+        <button class="ai-panel__icon-btn" @click="aiStore.closePanel" aria-label="关闭">
+          <X :size="18" />
+        </button>
+      </div>
+    </div>
+
+    <!-- Guide Modal -->
+    <div v-if="isGuideOpen" class="ai-panel__guide-backdrop" role="dialog" aria-modal="true" aria-labelledby="ai-guide-title">
+      <div class="ai-panel__guide-card">
+        <div class="ai-panel__guide-header">
+          <div>
+            <div class="ai-panel__guide-kicker">{{ isGuideRequired ? '首次使用必读' : '使用说明' }}</div>
+            <h3 id="ai-guide-title">怎么和 {{ agentName }} 配合</h3>
+          </div>
+          <button
+            v-if="!isGuideRequired"
+            class="ai-panel__guide-close"
+            type="button"
+            aria-label="关闭使用说明"
+            @click="aiStore.closeGuide"
+          >
+            <X :size="18" />
+          </button>
+        </div>
+
+        <div class="ai-panel__guide-body">
+          <section class="ai-panel__guide-step">
+            <div class="ai-panel__guide-icon"><Sparkles :size="18" /></div>
+            <div>
+              <h4>1. 直接说目标，不用找菜单</h4>
+              <p>可以让它记录支出、整理统计、创建待办/家务/购物项，也可以问家庭账务和旅行预算。</p>
+            </div>
+          </section>
+
+          <section class="ai-panel__guide-step">
+            <div class="ai-panel__guide-icon"><MousePointerClick :size="18" /></div>
+            <div>
+              <h4>2. 会改数据的操作，先给你确认卡片</h4>
+              <p>AI 只会生成可编辑提案。金额、分类、日期等都可以先检查和修改，再点“确认执行”。</p>
+            </div>
+          </section>
+
+          <section class="ai-panel__guide-step">
+            <div class="ai-panel__guide-icon"><ShieldCheck :size="18" /></div>
+            <div>
+              <h4>3. 它没有管理员权限</h4>
+              <p>移除成员、任免管理员、调整成员资产等高权限事项，需要你手动进入管理员页面处理。</p>
+            </div>
+          </section>
+
+          <div class="ai-panel__guide-examples">
+            <div class="ai-panel__guide-examples-title">可以这样问：</div>
+            <button
+              v-for="example in guideExamples"
+              :key="example"
+              class="ai-panel__guide-example"
+              type="button"
+              @click="inputText = example"
+            >{{ example }}</button>
+          </div>
+        </div>
+
+        <div class="ai-panel__guide-footer">
+          <button class="ai-panel__guide-primary" type="button" @click="aiStore.closeGuide">
+            我知道了，开始使用
+          </button>
+          <p>以后可点右上角 “？” 随时查看。</p>
+        </div>
+      </div>
     </div>
 
     <!-- Messages -->
@@ -498,6 +576,7 @@ function isUserMessage(msg: AiChatMessage) {
 @use '@/assets/styles/mixins' as *;
 
 .ai-panel {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -556,7 +635,13 @@ function isUserMessage(msg: AiChatMessage) {
     opacity: 0.85;
   }
 
-  &__close {
+  &__header-actions {
+    display: flex;
+    align-items: center;
+    gap: $spacing-xs;
+  }
+
+  &__icon-btn {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -570,6 +655,186 @@ function isUserMessage(msg: AiChatMessage) {
     @include transition(background-color);
 
     &:hover { background: rgba(255, 255, 255, 0.35); }
+  }
+
+  // ── Guide ────────────────────────────────────────────────────────────────
+
+  &__guide-backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: $spacing-lg;
+    background: rgba(42, 35, 31, 0.36);
+    backdrop-filter: blur(8px);
+
+    @media (max-width: 768px) {
+      padding: $spacing-md;
+      align-items: flex-end;
+    }
+  }
+
+  &__guide-card {
+    width: min(100%, 420px);
+    max-height: 88%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: $radius-xl;
+    background: white;
+    color: $text-primary;
+    box-shadow: $shadow-lg;
+
+    .dark-mode & {
+      background: $dark-card;
+      color: $dark-text;
+    }
+  }
+
+  &__guide-header {
+    display: flex;
+    justify-content: space-between;
+    gap: $spacing-md;
+    padding: $spacing-lg $spacing-lg $spacing-md;
+    background: linear-gradient(135deg, rgba($primary, 0.18), rgba($info, 0.12));
+
+    h3 {
+      margin: 2px 0 0;
+      font-size: $font-size-h3;
+      color: $text-primary;
+
+      .dark-mode & { color: $dark-text; }
+    }
+  }
+
+  &__guide-kicker {
+    font-size: $font-size-caption;
+    font-weight: $font-weight-bold;
+    color: $primary-dark;
+
+    .dark-mode & { color: $primary-light; }
+  }
+
+  &__guide-close {
+    width: 30px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: $radius-circle;
+    background: rgba($primary, 0.14);
+    color: $primary-dark;
+    cursor: pointer;
+  }
+
+  &__guide-body {
+    display: flex;
+    flex-direction: column;
+    gap: $spacing-md;
+    padding: $spacing-lg;
+    overflow-y: auto;
+    @include custom-scrollbar;
+  }
+
+  &__guide-step {
+    display: flex;
+    gap: $spacing-md;
+
+    h4 {
+      margin: 0 0 4px;
+      font-size: $font-size-body;
+      color: $text-primary;
+
+      .dark-mode & { color: $dark-text; }
+    }
+
+    p {
+      margin: 0;
+      font-size: $font-size-small;
+      line-height: $line-height-body;
+      color: $text-secondary;
+
+      .dark-mode & { color: $dark-text-secondary; }
+    }
+  }
+
+  &__guide-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: $radius-lg;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: $primary-lighter;
+    color: $primary-dark;
+  }
+
+  &__guide-examples {
+    padding: $spacing-md;
+    border-radius: $radius-lg;
+    background: rgba($cream, 0.65);
+
+    .dark-mode & { background: rgba($dark-input, 0.75); }
+  }
+
+  &__guide-examples-title {
+    margin-bottom: $spacing-sm;
+    font-size: $font-size-caption;
+    font-weight: $font-weight-bold;
+    color: $text-secondary;
+
+    .dark-mode & { color: $dark-text-secondary; }
+  }
+
+  &__guide-example {
+    display: block;
+    width: 100%;
+    margin-top: $spacing-xs;
+    padding: $spacing-sm $spacing-md;
+    border: 1px solid rgba($primary, 0.22);
+    border-radius: $radius-md;
+    background: white;
+    color: $text-primary;
+    text-align: left;
+    font-size: $font-size-small;
+    cursor: pointer;
+
+    &:hover { border-color: $primary; }
+
+    .dark-mode & {
+      background: $dark-input;
+      color: $dark-text;
+    }
+  }
+
+  &__guide-footer {
+    padding: $spacing-md $spacing-lg $spacing-lg;
+    border-top: 1px solid rgba($primary, 0.12);
+
+    p {
+      margin: $spacing-sm 0 0;
+      text-align: center;
+      font-size: $font-size-caption;
+      color: $text-secondary;
+
+      .dark-mode & { color: $dark-text-secondary; }
+    }
+  }
+
+  &__guide-primary {
+    width: 100%;
+    padding: $spacing-sm $spacing-md;
+    border: none;
+    border-radius: $radius-md;
+    background: $primary;
+    color: $text-white;
+    font-weight: $font-weight-bold;
+    cursor: pointer;
+    box-shadow: $shadow-sm;
   }
 
   // ── Messages ─────────────────────────────────────────────────────────────

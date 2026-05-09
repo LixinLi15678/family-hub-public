@@ -8,8 +8,12 @@ import { defineStore } from 'pinia'
 import { aiAgentApi } from '@/utils/api'
 import type { AiActionProposal, AiChatMessage } from '@/types'
 
+const GUIDE_SEEN_KEY = 'family-hub-ai-agent-guide-seen-v1'
+
 export const useAiAgentStore = defineStore('aiAgent', () => {
   const isOpen = ref(false)
+  const isGuideOpen = ref(false)
+  const isGuideRequired = ref(false)
   const isLoading = ref(false)
 
   /** Floating launcher position — kept in memory only, so route changes do not reset it. */
@@ -32,8 +36,24 @@ export const useAiAgentStore = defineStore('aiAgent', () => {
 
   // ── Panel open/close ─────────────────────────────────────────────────────
 
+  function hasSeenGuide(): boolean {
+    return localStorage.getItem(GUIDE_SEEN_KEY) === 'true'
+  }
+
+  function openGuide(options?: { required?: boolean }) {
+    isGuideRequired.value = !!options?.required
+    isGuideOpen.value = true
+  }
+
+  function closeGuide() {
+    localStorage.setItem(GUIDE_SEEN_KEY, 'true')
+    isGuideOpen.value = false
+    isGuideRequired.value = false
+  }
+
   function openPanel() {
     isOpen.value = true
+    if (!hasSeenGuide()) openGuide({ required: true })
   }
 
   function closePanel() {
@@ -153,6 +173,8 @@ function getPendingActionCardMessage(type: string): string {
 
   return {
     isOpen,
+    isGuideOpen,
+    isGuideRequired,
     isLoading,
     isConfirming,
     ballPosition,
@@ -163,6 +185,8 @@ function getPendingActionCardMessage(type: string): string {
     openPanel,
     closePanel,
     togglePanel,
+    openGuide,
+    closeGuide,
     setBallPosition,
     sendMessage,
     confirmExpense: confirmAction,

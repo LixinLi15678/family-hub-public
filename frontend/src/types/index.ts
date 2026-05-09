@@ -12,6 +12,7 @@ export interface User {
   avatar_url?: string
   ai_agent_name: string
   family_id?: number
+  role?: 'super_admin' | 'admin' | 'member'
   points_balance: number
   points_spent_total?: number
   created_at: string
