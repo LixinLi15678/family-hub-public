@@ -176,7 +176,10 @@ export const useShoppingStore = defineStore('shopping', () => {
     data: Partial<CreateShoppingItem>
   ): Promise<boolean> {
     try {
-      const response = await shoppingApi.updateItem(itemId, data)
+      const response = await shoppingApi.updateItem(itemId, {
+        ...data,
+        quantity: data.quantity !== undefined ? String(data.quantity) : undefined,
+      })
       const index = items.value.findIndex(i => i.id === itemId)
       if (index !== -1) {
         items.value[index] = response.data.data || response.data

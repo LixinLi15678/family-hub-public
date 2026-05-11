@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, watch, nextTick } from 'vue'
+import { onBeforeUnmount, onMounted, watch, nextTick } from 'vue'
 import { RouterView, useRoute } from 'vue-router'
 import { useUIStore } from '@/stores/ui'
 import { useUserStore } from '@/stores/user'
@@ -14,15 +14,41 @@ const userStore = useUserStore()
 const expenseStore = useExpenseStore()
 const { connect, disconnect } = useSocket()
 
+function handlePurpleDreamClick(event: MouseEvent) {
+  const root = document.documentElement
+  if (!root.classList.contains('theme-purple-dream')) return
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+
+  const burst = document.createElement('span')
+  burst.className = `theme-purple-dream-click-burst${root.classList.contains('dark-mode') ? ' theme-purple-dream-click-burst--dark' : ''}`
+  burst.style.left = `${event.clientX}px`
+  burst.style.top = `${event.clientY}px`
+
+  for (let index = 0; index < 10; index += 1) {
+    const spark = document.createElement('i')
+    spark.style.setProperty('--spark-index', String(index))
+    burst.appendChild(spark)
+  }
+
+  document.body.appendChild(burst)
+  window.setTimeout(() => burst.remove(), 760)
+}
+
 onMounted(() => {
   uiStore.initialize()
   initRuntimeI18n()
+  document.addEventListener('click', handlePurpleDreamClick, { passive: true })
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('click', handlePurpleDreamClick)
 })
 
 // 登录后连接Socket，登出后断开
 watch(() => userStore.isAuthenticated, (isAuth) => {
   if (isAuth) {
     connect()
+    uiStore.setAppTheme(userStore.user?.active_theme_key || 'classic', false)
     userStore.claimDailyLoginReward().then((result) => {
       if (result?.awarded && result.amount > 0) {
         uiStore.openModal('dailyLoginReward', { amount: result.amount })
@@ -32,6 +58,10 @@ watch(() => userStore.isAuthenticated, (isAuth) => {
     disconnect()
   }
 }, { immediate: true })
+
+watch(() => userStore.user?.active_theme_key, (themeKey) => {
+  uiStore.setAppTheme(themeKey || 'classic', false)
+})
 
 // 监听路由变化，强制刷新需要的页面数据
 watch(() => route.path, async (newPath) => {

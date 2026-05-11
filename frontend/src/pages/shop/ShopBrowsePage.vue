@@ -28,9 +28,38 @@ const { pointsBalance, user, isAdmin } = storeToRefs(userStore)
 const showPurchaseModal = ref(false)
 const selectedProduct = ref<Product | null>(null)
 const isPurchasing = ref(false)
+const activeCategory = ref<'all' | 'family' | 'system'>('all')
+
+const filteredProducts = computed(() => {
+  const list = availableProducts.value.filter((product) => {
+    if (activeCategory.value === 'all') return true
+    return product.category === activeCategory.value
+  })
+
+  return [...list].sort((a, b) => {
+    const aPurchasedSystem = a.category === 'system' && a.is_purchased
+    const bPurchasedSystem = b.category === 'system' && b.is_purchased
+    if (aPurchasedSystem !== bPurchasedSystem) return aPurchasedSystem ? 1 : -1
+    return new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+  })
+})
+
+const categoryTabs = [
+  { key: 'all', label: '全部' },
+  { key: 'family', label: '家庭商品' },
+  { key: 'system', label: '系统商品' },
+] as const
+
+const showCreateAction = computed(() => activeCategory.value !== 'system')
+const emptyStateText = computed(() => (
+  activeCategory.value === 'system'
+    ? '系统商品由系统自动上架，暂时没有可购买的系统商品'
+    : '上架一些奖励商品，让家务更有动力吧'
+))
 
 onMounted(async () => {
   await shopStore.fetchProducts()
+  await shopStore.fetchMyPurchases()
 })
 
 function navigateToCreate() {
@@ -50,6 +79,7 @@ function navigateToEdit(productId: number) {
 }
 
 function openPurchaseModal(product: Product) {
+  if (product.category === 'system' && product.is_purchased) return
   selectedProduct.value = product
   showPurchaseModal.value = true
 }
@@ -65,6 +95,11 @@ function canManage(product: Product): boolean {
 async function handlePurchase() {
   if (!selectedProduct.value || isPurchasing.value) return
   
+  if (selectedProduct.value.category === 'system' && selectedProduct.value.is_purchased) {
+    uiStore.showInfo('这个系统商品已经购买过了')
+    return
+  }
+
   if (!canAfford(selectedProduct.value.points_price)) {
     uiStore.showError('钻石不足')
     return
@@ -116,7 +151,7 @@ async function handleDelete(product: Product) {
             <ShoppingBag :size="18" />
             我的
           </BaseButton>
-          <BaseButton variant="primary" @click="navigateToCreate">
+          <BaseButton v-if="showCreateAction" variant="primary" @click="navigateToCreate">
             <Plus :size="20" />
             上架商品
           </BaseButton>
@@ -134,6 +169,19 @@ async function handleDelete(product: Product) {
         </div>
       </BaseCard>
       
+      <div class="shop-browse__tabs" role="tablist" aria-label="商品分类">
+        <button
+          v-for="tab in categoryTabs"
+          :key="tab.key"
+          type="button"
+          class="shop-browse__tab"
+          :class="{ 'shop-browse__tab--active': activeCategory === tab.key }"
+          @click="activeCategory = tab.key"
+        >
+          {{ tab.label }}
+        </button>
+      </div>
+
       <!-- Loading -->
       <div v-if="isLoading" class="shop-browse__loading">
         <LoadingSpinner size="lg" />
@@ -141,22 +189,26 @@ async function handleDelete(product: Product) {
       
       <!-- Empty State -->
       <EmptyState
-        v-else-if="availableProducts.length === 0"
+        v-else-if="filteredProducts.length === 0"
         title="商城空空如也"
-        description="上架一些奖励商品，让家务更有动力吧"
-        action-text="上架商品"
-        @action="navigateToCreate"
+        :description="emptyStateText"
+        :action-text="showCreateAction ? '上架商品' : undefined"
+        @action="showCreateAction && navigateToCreate()"
       />
       
       <!-- Products Grid -->
       <div v-else class="shop-browse__grid">
         <div
-          v-for="product in availableProducts"
+          v-for="product in filteredProducts"
           :key="product.id"
           class="product-card"
           @click="openPurchaseModal(product)"
         >
-          <div v-if="canManage(product)" class="product-card__actions">
+          <div v-if="product.category === 'system' && product.is_purchased" class="product-card__badge">
+            已购买
+          </div>
+
+          <div v-if="canManage(product) && product.category !== 'system'" class="product-card__actions">
             <button
               type="button"
               class="product-card__action"
@@ -218,10 +270,10 @@ async function handleDelete(product: Product) {
             size="sm"
             full-width
             class="product-card__btn"
-            :disabled="!canAfford(product.points_price)"
+            :disabled="!canAfford(product.points_price) || (product.category === 'system' && product.is_purchased)"
             @click.stop="openPurchaseModal(product)"
           >
-            {{ canAfford(product.points_price) ? '购买' : '钻石不足' }}
+            {{ product.category === 'system' && product.is_purchased ? '已购买' : (canAfford(product.points_price) ? '购买' : '钻石不足') }}
           </BaseButton>
         </div>
       </div>
@@ -315,7 +367,43 @@ async function handleDelete(product: Product) {
   }
   
   &__balance {
+    margin-bottom: $spacing-lg;
+  }
+
+  &__tabs {
+    display: flex;
+    gap: $spacing-sm;
+    padding: $spacing-xs;
     margin-bottom: $spacing-xl;
+    background: rgba($text-light, 0.12);
+    border-radius: $radius-pill;
+    width: fit-content;
+
+    .dark-mode & {
+      background: rgba(255, 255, 255, 0.06);
+    }
+  }
+
+  &__tab {
+    padding: $spacing-sm $spacing-lg;
+    border: none;
+    border-radius: $radius-pill;
+    background: transparent;
+    color: $text-secondary;
+    font-weight: $font-weight-medium;
+    cursor: pointer;
+    @include transition;
+
+    &:hover,
+    &--active {
+      color: $text-white;
+      background: linear-gradient(135deg, $primary, $primary-dark);
+      box-shadow: $shadow-sm;
+    }
+
+    .dark-mode & {
+      color: $dark-text-secondary;
+    }
   }
   
   &__loading {
@@ -376,6 +464,20 @@ async function handleDelete(product: Product) {
   
   .dark-mode & {
     background: $dark-card;
+  }
+
+  &__badge {
+    position: absolute;
+    top: $spacing-sm;
+    left: $spacing-sm;
+    z-index: 2;
+    padding: 6px 10px;
+    border-radius: $radius-pill;
+    color: $text-white;
+    font-size: $font-size-caption;
+    font-weight: $font-weight-bold;
+    background: linear-gradient(135deg, #8e5cf7, #c084fc);
+    box-shadow: 0 6px 16px rgba(126, 87, 194, 0.25);
   }
 
   &__actions {

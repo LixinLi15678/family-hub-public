@@ -16,6 +16,7 @@ const ShoppingDetailPage = () => import('@/pages/shopping/ShoppingDetailPage.vue
 const ExpenseListPage = () => import('@/pages/expenses/ExpenseListPage.vue')
 const ExpenseAddPage = () => import('@/pages/expenses/ExpenseAddPage.vue')
 const ExpenseStatsPage = () => import('@/pages/expenses/ExpenseStatsPage.vue')
+const ExpenseImportPage = () => import('@/pages/expenses/ExpenseImportPage.vue')
 const IncomeListPage = () => import('@/pages/expenses/IncomeListPage.vue')
 const ChoreBoardPage = () => import('@/pages/chores/ChoreBoardPage.vue')
 const ChoreCreatePage = () => import('@/pages/chores/ChoreCreatePage.vue')
@@ -97,6 +98,12 @@ const routes: RouteRecordRaw[] = [
     name: 'ExpenseStats',
     component: ExpenseStatsPage,
     meta: { requiresAuth: true, title: '统计分析' },
+  },
+  {
+    path: '/expenses/import',
+    name: 'ExpenseImport',
+    component: ExpenseImportPage,
+    meta: { requiresAuth: true, title: '账单导入中心' },
   },
   {
     path: '/expenses/income',

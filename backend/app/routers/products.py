@@ -2,7 +2,6 @@
 Point shop products routes
 """
 from datetime import datetime
-import imghdr
 from pathlib import Path
 from typing import List, Optional
 from uuid import uuid4
@@ -26,13 +25,28 @@ from app.utils.error_codes import (
     raise_not_in_family, raise_not_found,
     raise_insufficient_points, raise_out_of_stock
 )
+from app.utils.seed_data import seed_system_products
 
 router = APIRouter(prefix="/products", tags=["Products"])
 
 
-def build_product_response(product: PointProduct) -> PointProductResponse:
-    """Build PointProductResponse with related user objects"""
+def detect_image_kind(content: bytes) -> Optional[str]:
+    """Detect supported image formats without deprecated imghdr."""
+    if content.startswith(b"\xff\xd8\xff"):
+        return "jpeg"
+    if content.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "png"
+    if content.startswith((b"GIF87a", b"GIF89a")):
+        return "gif"
+    if len(content) >= 12 and content[:4] == b"RIFF" and content[8:12] == b"WEBP":
+        return "webp"
+    return None
+
+
+def build_product_response(product: PointProduct, purchased_product_ids: set[int] | None = None) -> PointProductResponse:
+    """Build PointProductResponse with related user objects and purchase state."""
     response = PointProductResponse.model_validate(product)
+    response.is_purchased = bool(purchased_product_ids and product.id in purchased_product_ids)
     
     # Add created_by_user if available
     if product.created_by_user:
@@ -55,13 +69,18 @@ def build_purchase_response(purchase: Purchase) -> PurchaseResponse:
 @router.get("", response_model=SuccessResponse[List[PointProductResponse]])
 async def get_products(
     is_active: Optional[bool] = True,
+    category: Optional[str] = None,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
     """Get all products in the point shop"""
     if not current_user.family_id:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="You are not in a family")
-    
+
+    # Backfill built-in system products lazily so existing families see new themes
+    # even if they were created before the theme store feature was added.
+    await seed_system_products(db, current_user.family_id)
+
     query = (
         select(PointProduct)
         .options(selectinload(PointProduct.created_by_user))
@@ -70,14 +89,22 @@ async def get_products(
     
     if is_active is not None:
         query = query.where(PointProduct.is_active == is_active)
-    
+
+    if category in {"family", "system"}:
+        query = query.where(PointProduct.category == category)
+
     query = query.order_by(PointProduct.created_at.desc())
     
     result = await db.execute(query)
     products = result.scalars().all()
-    
+
+    purchase_result = await db.execute(
+        select(Purchase.product_id).where(Purchase.user_id == current_user.id)
+    )
+    purchased_product_ids = set(purchase_result.scalars().all())
+
     return SuccessResponse(
-        data=[build_product_response(p) for p in products],
+        data=[build_product_response(p, purchased_product_ids) for p in products],
         message="获取成功"
     )
 
@@ -101,7 +128,7 @@ async def upload_product_image(
     if len(content) > settings.UPLOAD_MAX_BYTES:
         raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="图片过大")
 
-    kind = imghdr.what(None, h=content)
+    kind = detect_image_kind(content)
     if not kind and file.content_type:
         kind = file.content_type.split("/")[-1].lower()
         if kind == "jpg":
@@ -142,6 +169,9 @@ async def create_product(
         points_price=product_data.points_price,
         stock=product_data.stock,
         image_url=product_data.image_url,
+        category="family",
+        item_type="reward",
+        theme_key=None,
         created_by=current_user.id
     )
     db.add(product)
@@ -184,7 +214,14 @@ async def update_product(
     
     if not product:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Product not found")
-    
+
+    if product.category == "system":
+        raise APIError(
+            error_code=ErrorCode.INVALID_OPERATION,
+            message="系统商品由系统管理，不能手动编辑",
+            status_code=status.HTTP_403_FORBIDDEN,
+        )
+
     # Update fields
     update_data = product_data.model_dump(exclude_unset=True)
     for key, value in update_data.items():
@@ -226,7 +263,14 @@ async def delete_product(
     
     if not product:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Product not found")
-    
+
+    if product.category == "system":
+        raise APIError(
+            error_code=ErrorCode.INVALID_OPERATION,
+            message="系统商品由系统管理，不能手动下架",
+            status_code=status.HTTP_403_FORBIDDEN,
+        )
+
     # Soft delete
     product.is_active = False
     
@@ -274,6 +318,21 @@ async def purchase_product(
             message="商品已下架，无法购买",
             status_code=status.HTTP_400_BAD_REQUEST
         )
+
+    # System products such as themes are owned once per user.
+    if product.category == "system":
+        existing_result = await db.execute(
+            select(Purchase.id).where(
+                Purchase.user_id == current_user.id,
+                Purchase.product_id == product.id,
+            ).limit(1)
+        )
+        if existing_result.scalar_one_or_none() is not None:
+            raise APIError(
+                error_code=ErrorCode.INVALID_OPERATION,
+                message="系统商品已购买",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
     
     # Step 3: Check user has enough points
     if current_user.points_balance < product.points_price:

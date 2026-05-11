@@ -3,7 +3,7 @@
 # Family Hub - self-hosted deployment script
 # ============================================
 
-APP_VERSION="2.0.0"
+APP_VERSION="2.5.0"
 
 set -e  # 遇到错误立即退出
 
@@ -18,6 +18,7 @@ NC='\033[0m' # No Color
 UPDATE_MODE=false
 TEST_MODE=false
 GIT_BRANCH="main"
+SERVER_IP="${DEPLOY_HOST:-192.168.0.195}"
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -32,9 +33,13 @@ while [[ $# -gt 0 ]]; do
             shift
             GIT_BRANCH="${1:-main}"
             ;;
+        --host)
+            shift
+            SERVER_IP="${1:-192.168.0.195}"
+            ;;
         *)
             echo -e "${YELLOW}⚠️  未识别参数: $1${NC}"
-            echo "用法: ./deploy.sh [--update|-u] [--test|-t] [--branch|-b <name>]"
+            echo "用法: ./deploy.sh [--update|-u] [--test|-t] [--branch|-b <name>] [--host <ip-or-host>]"
             exit 1
             ;;
     esac
@@ -81,15 +86,10 @@ echo -e "${GREEN}✅ 依赖检查通过${NC}"
 echo ""
 echo -e "${YELLOW}[2/7] Get server IP...${NC}"
 
-# 尝试获取IP
-SERVER_IP=$(hostname -I 2>/dev/null | awk '{print $1}' || true)
+# Default to the fixed LAN address used for this self-hosted deployment.
+# Override with DEPLOY_HOST=... or ./deploy.sh --host ... when the server IP changes.
 if [ -z "${SERVER_IP}" ]; then
-    SERVER_IP=$(ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null || echo "")
-fi
-
-if [ -z "$SERVER_IP" ]; then
-    SERVER_IP="127.0.0.1"
-    echo -e "${YELLOW}⚠️  无法自动获取局域网 IP，已回退到 ${SERVER_IP}${NC}"
+    SERVER_IP="192.168.0.195"
 fi
 
 echo -e "${GREEN}✅ Server IP: ${SERVER_IP}${NC}"
@@ -172,10 +172,18 @@ fi
 # 如果 .env 不存在，创建它
 if [ ! -f ".env" ]; then
     # Generate a random JWT key and require an explicit database password
-    JWT_KEY=$(openssl rand -hex 32)
+    JWT_KEY="${JWT_SECRET_KEY:-$(openssl rand -hex 32)}"
     echo -e "${YELLOW}未检测到 .env，开始创建。${NC}"
-    read -s -p "Set a database password: " DB_PASSWORD
-    echo ""
+    if [ -z "${DB_PASSWORD}" ]; then
+        if [ -t 0 ]; then
+            read -s -p "Set a database password: " DB_PASSWORD
+            echo ""
+        else
+            echo -e "${RED}❌ 未检测到 DB_PASSWORD，且当前不是交互式终端，无法创建 .env。${NC}"
+            echo -e "${YELLOW}提示: 可先导出 DB_PASSWORD，或从现有容器读取后再运行部署。${NC}"
+            exit 1
+        fi
+    fi
     if [ -z "$DB_PASSWORD" ]; then
         echo -e "${RED}❌ 数据库密码不能为空${NC}"
         exit 1

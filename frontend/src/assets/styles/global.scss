@@ -19,35 +19,35 @@
   --color-primary-light: #{$primary-light};
   --color-primary-lighter: #{$primary-lighter};
   --color-primary-dark: #{$primary-dark};
-  
+
   --color-cream: #{$cream};
   --color-cream-light: #{$cream-light};
   --color-mint: #{$mint};
   --color-lavender: #{$lavender};
   --color-coral: #{$coral};
-  
+
   --color-text-primary: #{$text-primary};
   --color-text-secondary: #{$text-secondary};
   --color-text-light: #{$text-light};
-  
+
   --color-success: #{$success};
   --color-warning: #{$warning};
   --color-error: #{$error};
   --color-info: #{$info};
-  
+
   --color-bg: #{$cream};
   --color-card: #{$cream-light};
   --color-border: #E0E0E0;
-  
+
   // Shadows
   --shadow-sm: #{$shadow-sm};
   --shadow-md: #{$shadow-md};
   --shadow-lg: #{$shadow-lg};
-  
+
   // Transitions
   --transition-fast: #{$transition-fast};
   --transition-normal: #{$transition-normal};
-  
+
   // Font
   --font-family: #{$font-cn-body};
   --font-family-title: #{$font-cn-title};
@@ -62,10 +62,815 @@
   --color-text-secondary: #{$dark-text-secondary};
   --color-text-light: #{$dark-text-disabled};
   --color-border: #4D4D4D;
-  
+
   --shadow-sm: #{$shadow-dark-sm};
   --shadow-md: #{$shadow-dark-md};
   --shadow-lg: #{$shadow-dark-lg};
+}
+
+// Purple Dream premium theme
+.theme-purple-dream {
+  --color-primary: #9B6DFF;
+  --color-primary-light: #C8A7FF;
+  --color-primary-lighter: #F1E8FF;
+  --color-primary-dark: #6D42E8;
+  --color-cream: #F5EEFF;
+  --color-cream-light: rgba(255, 255, 255, 0.78);
+  --color-mint: #8FE8FF;
+  --color-lavender: #D9C2FF;
+  --color-coral: #FF8ED8;
+  --color-bg: #F7F0FF;
+  --color-card: rgba(255, 255, 255, 0.72);
+  --color-text-primary: #2E1958;
+  --color-text-secondary: #725C9B;
+  --color-text-light: #A991C8;
+  --color-border: rgba(145, 102, 255, 0.22);
+  --shadow-sm: 0 4px 14px rgba(91, 58, 173, 0.12);
+  --shadow-md: 0 14px 36px rgba(91, 58, 173, 0.16);
+  --shadow-lg: 0 22px 60px rgba(91, 58, 173, 0.22);
+  --theme-aurora: linear-gradient(135deg, #FBF7FF 0%, #EEE3FF 40%, #FFF0FA 72%, #E9F7FF 100%);
+  --theme-glass: rgba(255, 255, 255, 0.72);
+  --theme-glass-strong: rgba(255, 255, 255, 0.86);
+  --theme-glow: 0 0 28px rgba(179, 139, 255, 0.35);
+  --theme-button: linear-gradient(135deg, #6F49FF 0%, #9670FF 58%, #D96DFF 100%);
+}
+
+// Purple Dream theme: image2-inspired aurora background, glass cards,
+// moonlit purple controls, and soft star highlights.
+.theme-purple-dream {
+  color-scheme: light;
+
+  body,
+  .default-layout {
+    background: var(--theme-aurora) !important;
+  }
+
+  body::before,
+  body::after {
+    content: '';
+    position: fixed;
+    pointer-events: none;
+    z-index: -2;
+  }
+
+  body::before {
+    inset: -18% -12% auto -12%;
+    height: 62vh;
+    background:
+      radial-gradient(circle at 18% 24%, rgba(184, 137, 255, 0.52), transparent 28%),
+      radial-gradient(circle at 50% 0%, rgba(255, 169, 226, 0.44), transparent 31%),
+      radial-gradient(circle at 82% 28%, rgba(133, 226, 255, 0.34), transparent 26%);
+    filter: blur(14px);
+  }
+
+  body::after {
+    inset: 0;
+    z-index: -1;
+    background-image:
+      radial-gradient(circle, rgba(255, 255, 255, 0.95) 0 1px, transparent 1.8px),
+      radial-gradient(circle, rgba(158, 113, 255, 0.30) 0 1px, transparent 2px),
+      radial-gradient(circle at 72% 14%, rgba(255, 255, 255, 0.88) 0 0.35rem, transparent 0.42rem);
+    background-size: 88px 88px, 132px 132px, 100% 100%;
+    background-position: 8px 10px, 54px 38px, 0 0;
+    opacity: 0.72;
+  }
+
+  #app::before {
+    background-image:
+      radial-gradient(circle at 12% 16%, rgba(255, 255, 255, 0.88) 0 2px, transparent 2.8px),
+      radial-gradient(circle at 86% 22%, rgba(255, 231, 252, 0.9) 0 2px, transparent 3px),
+      linear-gradient(115deg, transparent 0 68%, rgba(255, 255, 255, 0.34) 68.3% 68.7%, transparent 69%);
+    background-size: 160px 160px, 220px 220px, 100% 100%;
+    opacity: 0.9;
+  }
+
+  .app-header,
+  .app-sidebar,
+  .bottom-nav,
+  .base-card,
+  .base-modal,
+  .base-toast,
+  .ai-panel,
+  .settings__section,
+  .settings__profile,
+  .product-card,
+  .shop-browse__balance,
+  .chore-card {
+    background: var(--theme-glass) !important;
+    border-color: rgba(154, 111, 255, 0.22) !important;
+    box-shadow: var(--shadow-md), inset 0 1px 0 rgba(255, 255, 255, 0.74) !important;
+    backdrop-filter: blur(18px) saturate(1.18);
+    -webkit-backdrop-filter: blur(18px) saturate(1.18);
+  }
+
+  .app-header,
+  .bottom-nav {
+    background: rgba(255, 255, 255, 0.70) !important;
+  }
+
+  .app-header__family-name,
+  .app-sidebar__brand-name,
+  .shop-browse__title,
+  .settings__profile-name,
+  h1,
+  h2,
+  h3 {
+    color: #2E1958 !important;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.64);
+  }
+
+  .base-button--primary,
+  .shop-browse .product-card__btn:not(:disabled),
+  .ai-agent-floating-ball {
+    background: var(--theme-button) !important;
+    color: #fff !important;
+    box-shadow: 0 12px 28px rgba(143, 91, 255, 0.30), 0 0 18px rgba(255, 142, 216, 0.20) !important;
+  }
+
+  .base-button--primary:hover:not(:disabled),
+  .shop-browse .product-card__btn:hover:not(:disabled) {
+    filter: brightness(1.04) saturate(1.05);
+  }
+
+  .base-button--ghost,
+  .app-header__btn,
+  .bottom-nav__item,
+  .app-sidebar__nav-link {
+    color: #725C9B !important;
+  }
+
+  .base-button--ghost:hover:not(:disabled),
+  .app-header__btn:hover,
+  .app-sidebar__nav-link:hover,
+  .app-sidebar__nav-link--active,
+  .bottom-nav__item--active {
+    color: #6D42E8 !important;
+    background: rgba(155, 109, 255, 0.12) !important;
+  }
+
+  .app-sidebar__nav-link--active::before {
+    background: linear-gradient(180deg, #9B6DFF, #FF8ED8) !important;
+    box-shadow: var(--theme-glow);
+  }
+
+  input,
+  textarea,
+  select,
+  .base-input__input {
+    background: rgba(255, 255, 255, 0.74) !important;
+    border-color: rgba(154, 111, 255, 0.26) !important;
+    color: #2E1958 !important;
+  }
+
+  input:focus,
+  textarea:focus,
+  select:focus,
+  .base-input__input:focus {
+    border-color: #9B6DFF !important;
+    box-shadow: 0 0 0 4px rgba(155, 109, 255, 0.14), var(--theme-glow) !important;
+  }
+
+  .product-card,
+  .settings__theme-card,
+  .chore-card {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .product-card::before,
+  .settings__theme-card::before,
+  .chore-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.52), transparent 42%, rgba(213, 190, 255, 0.22));
+    opacity: 0.82;
+  }
+
+  .product-card__badge,
+  .settings__theme-status,
+  .balance-card__icon {
+    background: linear-gradient(135deg, rgba(155, 109, 255, 0.18), rgba(255, 142, 216, 0.16)) !important;
+    color: #6D42E8 !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  }
+
+  .settings__theme-card--active {
+    border-color: rgba(155, 109, 255, 0.55) !important;
+    box-shadow: 0 16px 38px rgba(143, 91, 255, 0.22), 0 0 0 3px rgba(255, 142, 216, 0.16) !important;
+  }
+
+  ::selection {
+    background: rgba(155, 109, 255, 0.24);
+    color: #2E1958;
+  }
+}
+
+// Purple Dream redesign: moonlit glass, nebula depth, and star-dust UI.
+.theme-purple-dream {
+  --color-primary: #7C4DFF;
+  --color-primary-light: #B684FF;
+  --color-primary-lighter: #F4ECFF;
+  --color-primary-dark: #5628D8;
+  --color-cream: #F7F0FF;
+  --color-cream-light: rgba(255, 255, 255, 0.82);
+  --color-mint: #8FE8FF;
+  --color-lavender: #D9C2FF;
+  --color-coral: #FF8ED8;
+  --color-success: #39CFA2;
+  --color-warning: #F5A84C;
+  --color-error: #F05D8A;
+  --color-info: #55B8FF;
+  --color-bg: #F7F0FF;
+  --color-card: rgba(255, 255, 255, 0.76);
+  --color-border: rgba(124, 77, 255, 0.22);
+  --color-text-primary: #2B1558;
+  --color-text-secondary: #69538F;
+  --color-text-light: #A792C5;
+  --shadow-sm: 0 8px 22px rgba(65, 34, 132, 0.08);
+  --shadow-md: 0 18px 46px rgba(65, 34, 132, 0.13);
+  --shadow-lg: 0 28px 72px rgba(65, 34, 132, 0.18);
+  --theme-aurora: #F7F0FF url('/assets/themes/purple-dream-nebula.svg') center top / cover fixed no-repeat;
+  --theme-stars: url('/assets/themes/purple-dream-stars.svg');
+  --theme-glass: linear-gradient(145deg, rgba(255, 255, 255, 0.84), rgba(251, 245, 255, 0.62));
+  --theme-glass-strong: linear-gradient(145deg, rgba(255, 255, 255, 0.94), rgba(250, 243, 255, 0.78));
+  --theme-ink: #2B1558;
+  --theme-muted: #69538F;
+  --theme-rim: rgba(255, 255, 255, 0.78);
+  --theme-line: rgba(124, 77, 255, 0.22);
+  --theme-glow: 0 0 34px rgba(177, 127, 255, 0.38);
+  --theme-button: linear-gradient(135deg, #6F49FF 0%, #9670FF 58%, #D96DFF 100%);
+  --theme-button-shadow: 0 14px 30px rgba(111, 73, 255, 0.34), 0 0 22px rgba(217, 109, 255, 0.18);
+
+  body,
+  .default-layout {
+    background: var(--theme-aurora) !important;
+  }
+
+  body {
+    color: var(--theme-ink);
+  }
+
+  body::before {
+    inset: 0 !important;
+    height: auto !important;
+    z-index: -3 !important;
+    background:
+      radial-gradient(circle at 14% 16%, rgba(255, 255, 255, 0.74), transparent 18%),
+      radial-gradient(circle at 70% -4%, rgba(255, 142, 216, 0.22), transparent 30%),
+      linear-gradient(180deg, rgba(255, 255, 255, 0.32), rgba(247, 240, 255, 0.56)) !important;
+    filter: none !important;
+  }
+
+  body::after {
+    inset: 0 !important;
+    z-index: -2 !important;
+    background-image:
+      var(--theme-stars),
+      linear-gradient(115deg, transparent 0 64%, rgba(255, 255, 255, 0.24) 64.1% 64.4%, transparent 64.6%),
+      radial-gradient(circle at 78% 15%, rgba(255, 255, 255, 0.62) 0 0.38rem, transparent 0.44rem) !important;
+    background-size: 220px 220px, 100% 100%, 100% 100% !important;
+    opacity: 0.82 !important;
+  }
+
+  #app {
+    position: relative;
+    isolation: isolate;
+  }
+
+  #app::before {
+    content: '';
+    position: fixed;
+    inset: auto -12vw -22vh -12vw;
+    height: 44vh;
+    pointer-events: none;
+    z-index: -1;
+    background: radial-gradient(ellipse at center, rgba(123, 77, 255, 0.18), transparent 64%);
+    opacity: 0.9;
+  }
+
+  .default-layout__main {
+    position: relative;
+  }
+
+  .auth-layout {
+    background: var(--theme-aurora) !important;
+  }
+
+  .auth-layout__background {
+    background-image: var(--theme-stars);
+    background-size: 220px 220px;
+    opacity: 0.9;
+  }
+
+  .auth-layout__shape {
+    opacity: 0.58 !important;
+    filter: blur(2px);
+  }
+
+  .auth-layout__shape--1 {
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.78), rgba(177, 127, 255, 0.32) 56%, transparent 70%) !important;
+  }
+
+  .auth-layout__shape--2 {
+    background: radial-gradient(circle, rgba(143, 232, 255, 0.38), transparent 68%) !important;
+  }
+
+  .auth-layout__shape--3 {
+    background: radial-gradient(circle, rgba(255, 142, 216, 0.34), transparent 68%) !important;
+  }
+
+  .app-header,
+  .app-sidebar,
+  .bottom-nav {
+    background: rgba(255, 255, 255, 0.68) !important;
+    border-color: var(--theme-line) !important;
+    box-shadow: 0 10px 34px rgba(65, 34, 132, 0.1), inset 0 1px 0 var(--theme-rim) !important;
+    backdrop-filter: blur(22px) saturate(1.22);
+    -webkit-backdrop-filter: blur(22px) saturate(1.22);
+  }
+
+  .app-sidebar {
+    border-right: 1px solid var(--theme-line) !important;
+  }
+
+  .app-header__brand {
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.42);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  }
+
+  .app-header__logo {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    font-size: 0 !important;
+    border-radius: 50%;
+    background: var(--theme-button);
+    box-shadow: var(--theme-button-shadow);
+  }
+
+  .app-header__logo::before {
+    content: '';
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 7px 0 0 -1px rgba(124, 77, 255, 0.86);
+    transform: translateX(-2px) rotate(-16deg);
+  }
+
+  .login-page__logo,
+  .register-page__logo {
+    display: grid;
+    place-items: center;
+    width: 78px;
+    height: 78px;
+    margin-inline: auto;
+    font-size: 0 !important;
+    border-radius: 28px;
+    background:
+      radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.95), transparent 28%),
+      var(--theme-button);
+    box-shadow: var(--theme-button-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  }
+
+  .login-page__logo::before,
+  .register-page__logo::before {
+    content: '';
+    width: 35px;
+    height: 35px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 15px 0 0 -3px rgba(124, 77, 255, 0.88);
+    transform: translateX(-5px) rotate(-16deg);
+  }
+
+  .app-header__family-name,
+  .app-sidebar__label,
+  .login-page__title,
+  .register-page__title,
+  h1,
+  h2,
+  h3 {
+    color: var(--theme-ink) !important;
+  }
+
+  .app-header__points {
+    min-height: 38px;
+    padding: 6px 14px !important;
+    background: linear-gradient(135deg, rgba(124, 77, 255, 0.15), rgba(255, 142, 216, 0.14)) !important;
+    border: 1px solid rgba(255, 255, 255, 0.56);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.78), 0 10px 24px rgba(124, 77, 255, 0.12);
+  }
+
+  .app-header__btn,
+  .bottom-nav__item,
+  .app-sidebar__link {
+    color: var(--theme-muted) !important;
+  }
+
+  .app-header__btn {
+    border: 1px solid transparent !important;
+  }
+
+  .app-header__btn:hover,
+  .app-sidebar__link:hover,
+  .bottom-nav__item:hover {
+    color: var(--color-primary) !important;
+    background: rgba(124, 77, 255, 0.1) !important;
+    border-color: rgba(255, 255, 255, 0.56) !important;
+  }
+
+  .app-sidebar__link {
+    position: relative;
+    border: 1px solid transparent;
+  }
+
+  .app-sidebar__link--active {
+    color: #fff !important;
+    background: var(--theme-button) !important;
+    box-shadow: var(--theme-button-shadow) !important;
+  }
+
+  .app-sidebar__link--active::after {
+    content: '';
+    position: absolute;
+    inset: 7px 8px auto auto;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 16px rgba(255, 255, 255, 0.9);
+  }
+
+  .bottom-nav__item--active {
+    color: var(--color-primary) !important;
+  }
+
+  .bottom-nav__item--active .bottom-nav__icon {
+    filter: drop-shadow(0 0 10px rgba(124, 77, 255, 0.42));
+  }
+
+  .base-card,
+  .base-modal,
+  .base-toast,
+  .ai-panel,
+  .settings__section,
+  .settings__profile,
+  .product-card,
+  .shop-browse__balance,
+  .chore-card {
+    position: relative;
+    overflow: hidden;
+    background: var(--theme-glass) !important;
+    border: 1px solid var(--theme-line) !important;
+    box-shadow: var(--shadow-md), inset 0 1px 0 var(--theme-rim) !important;
+    backdrop-filter: blur(20px) saturate(1.18);
+    -webkit-backdrop-filter: blur(20px) saturate(1.18);
+  }
+
+  .base-card::before,
+  .settings__section::before,
+  .settings__profile::before,
+  .product-card::before,
+  .chore-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(135deg, rgba(255, 255, 255, 0.6), transparent 34%),
+      radial-gradient(circle at 100% 0%, rgba(255, 142, 216, 0.16), transparent 34%);
+    opacity: 0.88;
+  }
+
+  .base-card > *,
+  .settings__section > *,
+  .settings__profile > *,
+  .product-card > *,
+  .chore-card > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  .base-card--interactive:hover {
+    transform: translateY(-3px) scale(1.01) !important;
+    border-color: rgba(124, 77, 255, 0.36) !important;
+    box-shadow: var(--shadow-lg), 0 0 0 1px rgba(255, 255, 255, 0.7) inset !important;
+  }
+
+  .base-button--primary,
+  .settings__save-button,
+  .shop-browse .product-card__btn:not(:disabled),
+  .ai-agent-floating-ball {
+    background: var(--theme-button) !important;
+    color: #fff !important;
+    border: none !important;
+    box-shadow: var(--theme-button-shadow) !important;
+  }
+
+  .base-button--secondary,
+  .base-button--outline,
+  .base-button--ghost {
+    border-color: rgba(124, 77, 255, 0.24) !important;
+  }
+
+  .base-button--primary:hover:not(:disabled),
+  .settings__save-button:hover:not(:disabled),
+  .shop-browse .product-card__btn:hover:not(:disabled) {
+    filter: brightness(1.05) saturate(1.08);
+  }
+
+  input,
+  textarea,
+  select,
+  .base-input__input,
+  .settings__input {
+    background: rgba(255, 255, 255, 0.72) !important;
+    border-color: rgba(124, 77, 255, 0.24) !important;
+    color: var(--theme-ink) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  }
+
+  input:focus,
+  textarea:focus,
+  select:focus,
+  .base-input__input:focus,
+  .settings__input:focus {
+    border-color: rgba(124, 77, 255, 0.72) !important;
+    box-shadow: 0 0 0 4px rgba(124, 77, 255, 0.14), var(--theme-glow) !important;
+  }
+
+  .dashboard__welcome {
+    min-height: 154px;
+    padding: 26px;
+    border: 1px solid rgba(255, 255, 255, 0.62);
+    border-radius: 28px;
+    background:
+      linear-gradient(135deg, rgba(255, 255, 255, 0.58), rgba(255, 255, 255, 0.18)),
+      radial-gradient(circle at 88% 18%, rgba(255, 255, 255, 0.78) 0 46px, transparent 47px),
+      radial-gradient(circle at 24% 18%, rgba(124, 77, 255, 0.2), transparent 34%),
+      radial-gradient(circle at 74% 82%, rgba(255, 142, 216, 0.18), transparent 36%);
+    box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 255, 255, 0.74);
+    backdrop-filter: blur(18px) saturate(1.14);
+    -webkit-backdrop-filter: blur(18px) saturate(1.14);
+  }
+
+  .dashboard__greeting {
+    font-size: clamp(24px, 3vw, 34px) !important;
+  }
+
+  .dashboard__date,
+  .login-page__subtitle,
+  .login-page__footer,
+  .login-page__checkbox,
+  .register-page__subtitle,
+  .register-page__footer,
+  .dashboard__section-title,
+  .settings__hint,
+  .settings__item-value,
+  .settings__theme-info small {
+    color: var(--theme-muted) !important;
+  }
+
+  .login-page__link,
+  .register-page__link {
+    color: var(--color-primary) !important;
+  }
+
+  .login-page__mascot {
+    display: none !important;
+  }
+
+  .dashboard__points-card,
+  .dashboard__member-add-btn,
+  .dashboard__action-icon,
+  .settings__toggle,
+  .settings__theme-status,
+  .balance-card__icon,
+  .product-card__badge {
+    background: linear-gradient(135deg, rgba(124, 77, 255, 0.16), rgba(255, 142, 216, 0.15)) !important;
+    border: 1px solid rgba(255, 255, 255, 0.58);
+    color: var(--color-primary) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.74);
+  }
+
+  .dashboard__stat-value--income,
+  .dashboard__stat-icon--income {
+    color: #1FAF8F !important;
+  }
+
+  .dashboard__stat-value--expense,
+  .dashboard__stat-icon--expense {
+    color: #E94F8D !important;
+  }
+
+  .settings__section-header {
+    background:
+      linear-gradient(90deg, rgba(124, 77, 255, 0.12), rgba(255, 142, 216, 0.1), transparent) !important;
+    color: var(--theme-muted) !important;
+    border-bottom: 1px solid rgba(124, 77, 255, 0.12);
+  }
+
+  .settings__theme-card {
+    background: rgba(255, 255, 255, 0.58) !important;
+    border-color: rgba(124, 77, 255, 0.2) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  }
+
+  .settings__theme-card--active {
+    border-color: rgba(124, 77, 255, 0.68) !important;
+    box-shadow: 0 18px 42px rgba(124, 77, 255, 0.18), 0 0 0 3px rgba(255, 142, 216, 0.16) !important;
+  }
+
+  .register-page__mode-btn {
+    background: rgba(255, 255, 255, 0.46) !important;
+    border-color: rgba(124, 77, 255, 0.24) !important;
+    color: var(--theme-muted) !important;
+  }
+
+  .register-page__mode-btn:hover,
+  .register-page__mode-btn--active {
+    color: var(--color-primary) !important;
+    border-color: rgba(124, 77, 255, 0.62) !important;
+    background: linear-gradient(135deg, rgba(124, 77, 255, 0.14), rgba(255, 142, 216, 0.12)) !important;
+  }
+
+  .settings__theme-preview--purple-dream {
+    background: #f6edff url('/assets/themes/purple-dream-theme-preview.svg') center / cover no-repeat !important;
+  }
+
+  .settings__theme-preview--purple-dream img {
+    opacity: 0;
+  }
+
+  .settings__progress-bar {
+    background: rgba(124, 77, 255, 0.13) !important;
+  }
+
+  .settings__progress-fill {
+    background: var(--theme-button) !important;
+    box-shadow: 0 0 18px rgba(124, 77, 255, 0.34);
+  }
+
+  .app-header__dropdown {
+    background: var(--theme-glass-strong) !important;
+    border: 1px solid var(--theme-line);
+    box-shadow: var(--shadow-lg), inset 0 1px 0 var(--theme-rim) !important;
+    backdrop-filter: blur(20px) saturate(1.2);
+    -webkit-backdrop-filter: blur(20px) saturate(1.2);
+  }
+
+  ::selection {
+    background: rgba(124, 77, 255, 0.24);
+    color: var(--theme-ink);
+  }
+}
+
+.theme-purple-dream-click-burst {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  z-index: $z-index-tooltip;
+  pointer-events: none;
+}
+
+.theme-purple-dream-click-burst::before {
+  content: '';
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border-radius: 50%;
+  border: 1px solid rgba(150, 112, 255, 0.42);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.78), rgba(150, 112, 255, 0.18) 42%, transparent 68%);
+  animation: purple-dream-click-ring 720ms ease-out forwards;
+}
+
+.theme-purple-dream-click-burst::after {
+  content: '';
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  border-radius: 50%;
+  background:
+    linear-gradient(90deg, transparent 42%, rgba(255, 255, 255, 0.84) 43% 57%, transparent 58%),
+    linear-gradient(0deg, transparent 42%, rgba(255, 255, 255, 0.84) 43% 57%, transparent 58%),
+    radial-gradient(circle, rgba(255, 255, 255, 0.92), rgba(217, 194, 255, 0.22) 48%, transparent 68%);
+  transform: rotate(18deg);
+  animation: purple-dream-click-star 680ms ease-out forwards;
+}
+
+.theme-purple-dream-click-burst i {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 10px rgba(255, 255, 255, 0.95),
+    0 0 16px rgba(150, 112, 255, 0.58);
+  animation: purple-dream-click-spark 720ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.theme-purple-dream-click-burst i:nth-child(1) { --spark-x: 0px; --spark-y: -34px; background: #fff; }
+.theme-purple-dream-click-burst i:nth-child(2) { --spark-x: 30px; --spark-y: -18px; background: #d9c2ff; }
+.theme-purple-dream-click-burst i:nth-child(3) { --spark-x: 34px; --spark-y: 12px; background: #8fe8ff; }
+.theme-purple-dream-click-burst i:nth-child(4) { --spark-x: 12px; --spark-y: 34px; background: #fff0fb; }
+.theme-purple-dream-click-burst i:nth-child(5) { --spark-x: -24px; --spark-y: 26px; background: #d96dff; }
+.theme-purple-dream-click-burst i:nth-child(6) { --spark-x: -36px; --spark-y: -2px; background: #fff; }
+.theme-purple-dream-click-burst i:nth-child(7) { --spark-x: -18px; --spark-y: -30px; background: #9670ff; }
+.theme-purple-dream-click-burst i:nth-child(8) { --spark-x: 48px; --spark-y: -2px; width: 12px; height: 3px; border-radius: 999px; background: #8fe8ff; }
+.theme-purple-dream-click-burst i:nth-child(9) { --spark-x: -44px; --spark-y: -18px; width: 10px; height: 3px; border-radius: 999px; background: #ff8ed8; }
+.theme-purple-dream-click-burst i:nth-child(10) { --spark-x: 20px; --spark-y: 44px; width: 5px; height: 5px; background: #fff; }
+
+.theme-purple-dream-click-burst--dark::before {
+  width: 58px;
+  height: 58px;
+  margin: -29px 0 0 -29px;
+  border-color: rgba(195, 164, 255, 0.68);
+  background:
+    conic-gradient(from 22deg, rgba(86, 190, 255, 0), rgba(86, 190, 255, 0.34), rgba(227, 109, 255, 0.28), rgba(86, 190, 255, 0)),
+    radial-gradient(circle, rgba(247, 240, 255, 0.82), rgba(177, 122, 255, 0.24) 34%, transparent 64%);
+  animation-duration: 900ms;
+}
+
+.theme-purple-dream-click-burst--dark::after {
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  background:
+    radial-gradient(circle, rgba(247, 240, 255, 0.9) 0 10%, transparent 11%),
+    conic-gradient(from 90deg, transparent, rgba(86, 190, 255, 0.42), transparent 34%, rgba(227, 109, 255, 0.38), transparent 68%);
+  animation: purple-dream-click-gate 820ms ease-out forwards;
+}
+
+.theme-purple-dream-click-burst--dark i {
+  box-shadow:
+    0 0 12px rgba(231, 216, 255, 0.98),
+    0 0 22px rgba(86, 190, 255, 0.48),
+    0 0 30px rgba(227, 109, 255, 0.34);
+}
+
+@keyframes purple-dream-click-ring {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.3);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.65);
+  }
+}
+
+@keyframes purple-dream-click-spark {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.3);
+  }
+  16% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--spark-x), var(--spark-y)) scale(0.92);
+  }
+}
+
+@keyframes purple-dream-click-star {
+  0% {
+    opacity: 0;
+    transform: rotate(18deg) scale(0.2);
+  }
+  28% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(74deg) scale(1.8);
+  }
+}
+
+@keyframes purple-dream-click-gate {
+  0% {
+    opacity: 0;
+    transform: rotate(0deg) scale(0.25);
+  }
+  30% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(160deg) scale(2.2);
+  }
 }
 
 // ----------------------------------------
@@ -133,7 +938,7 @@ a {
   color: $primary;
   text-decoration: none;
   @include transition(color);
-  
+
   &:hover {
     color: $primary-dark;
   }
@@ -165,11 +970,11 @@ button {
   cursor: pointer;
   border: none;
   background: none;
-  
+
   &:focus {
     outline: none;
   }
-  
+
   &:focus-visible {
     outline: 2px solid $primary;
     outline-offset: 2px;
@@ -182,7 +987,7 @@ button {
 input, textarea, select {
   font-family: inherit;
   font-size: inherit;
-  
+
   &:focus {
     outline: none;
   }
@@ -268,7 +1073,7 @@ input, textarea, select {
 
 .desktop-only {
   display: none !important;
-  
+
   @include desktop {
     display: block !important;
   }
@@ -432,7 +1237,7 @@ input, textarea, select {
   display: flex;
   flex-direction: column;
   gap: $spacing-sm;
-  
+
   @include tablet {
     top: auto;
     bottom: calc(#{$bottom-tab-height} + #{$spacing-lg});
@@ -470,9 +1275,3353 @@ input, textarea, select {
 .hide-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
-  
+
   &::-webkit-scrollbar {
     display: none;
   }
 }
 
+
+// ----------------------------------------
+// Purple Dream v2 — match image2 design system
+// Soft lavender canvas, white cards, coral focus states, deep purple text.
+// This block intentionally sits last so it wins over component-scoped CSS.
+// ----------------------------------------
+.theme-purple-dream {
+  --color-primary: #FFA3B2;
+  --color-primary-light: #FFB6C1;
+  --color-primary-lighter: #FFE6EA;
+  --color-primary-dark: #FF7F91;
+  --color-cream: #F7F2FF;
+  --color-cream-light: #FFFBFF;
+  --color-mint: #EAF5E0;
+  --color-lavender: #E8DAFA;
+  --color-coral: #FF7F91;
+  --color-text-primary: #2E1B5B;
+  --color-text-secondary: #8A6F66;
+  --color-text-light: #B9A7A1;
+  --color-bg: #F3E9FF;
+  --color-card: rgba(255, 252, 255, 0.94);
+  --color-border: #E4D7F4;
+  --shadow-sm: 0 10px 24px rgba(120, 86, 172, 0.08);
+  --shadow-md: 0 18px 42px rgba(120, 86, 172, 0.12);
+  --shadow-lg: 0 28px 76px rgba(151, 111, 184, 0.18);
+  --pd-bg: linear-gradient(120deg, #F1E6FF 0%, #F4E8FF 42%, #FFF0F6 72%, #EDF8FF 100%);
+  --pd-surface: rgba(255, 252, 255, 0.94);
+  --pd-surface-soft: rgba(255, 250, 254, 0.88);
+  --pd-sidebar: #FBFAFF;
+  --pd-header: #FFFBFF;
+  --pd-active: linear-gradient(135deg, #6F49FF 0%, #9670FF 58%, #D96DFF 100%);
+  --pd-active-soft: #EFE7FF;
+  --pd-title: #2E1B5B;
+  --pd-brown: #8A6F66;
+  --pd-purple: #7558A5;
+  --pd-blue: #7FB0D3;
+  --pd-green: #A7D95A;
+  --pd-card-border: rgba(255, 255, 255, 0.86);
+  --pd-float-pink: rgba(255, 229, 238, 0.72);
+  --theme-aurora: var(--pd-bg);
+  --theme-glass: var(--pd-surface);
+  --theme-button: var(--pd-active);
+}
+
+.theme-purple-dream,
+.theme-purple-dream body {
+  background: var(--pd-bg) !important;
+}
+
+.theme-purple-dream body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -2;
+  background:
+    radial-gradient(circle at 18% 10%, rgba(209, 184, 255, 0.32), transparent 30%),
+    radial-gradient(circle at 58% 50%, rgba(227, 211, 255, 0.34), transparent 34%),
+    radial-gradient(circle at 86% 42%, rgba(255, 213, 228, 0.36), transparent 34%),
+    radial-gradient(circle at 94% 92%, rgba(218, 241, 255, 0.50), transparent 28%);
+}
+
+.theme-purple-dream body::after,
+.theme-purple-dream #app::before {
+  display: none !important;
+}
+
+.theme-purple-dream .default-layout {
+  background: transparent !important;
+}
+
+.theme-purple-dream .default-layout__main {
+  background: transparent !important;
+}
+
+.theme-purple-dream .app-header {
+  background: var(--pd-header) !important;
+  border-bottom: 1px solid #E5DDF0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.theme-purple-dream .app-sidebar,
+.theme-purple-dream .bottom-nav {
+  background: var(--pd-sidebar) !important;
+  border-color: #E7E0ED !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.theme-purple-dream .app-sidebar__footer {
+  border-color: #E7E0ED !important;
+}
+
+.theme-purple-dream .app-sidebar__link,
+.theme-purple-dream .bottom-nav__item,
+.theme-purple-dream .app-header__btn {
+  color: var(--pd-brown) !important;
+  background: transparent !important;
+  border-radius: 18px !important;
+}
+
+.theme-purple-dream .app-sidebar__link {
+  font-weight: 700 !important;
+}
+
+.theme-purple-dream .app-sidebar__link:hover,
+.theme-purple-dream .app-sidebar__link--active,
+.theme-purple-dream .bottom-nav__item--active,
+.theme-purple-dream .app-header__btn:hover {
+  background: var(--pd-active) !important;
+  color: #fff !important;
+  box-shadow: none !important;
+}
+
+.theme-purple-dream .app-sidebar__link--active svg,
+.theme-purple-dream .bottom-nav__item--active svg {
+  color: #fff !important;
+  stroke: #fff !important;
+}
+
+.theme-purple-dream .app-header__family-name,
+.theme-purple-dream .dashboard__greeting,
+.theme-purple-dream .dashboard__section-title,
+.theme-purple-dream .shop-browse__title,
+.theme-purple-dream .settings__profile-name,
+.theme-purple-dream h1,
+.theme-purple-dream h2,
+.theme-purple-dream h3 {
+  color: var(--pd-title) !important;
+  text-shadow: none !important;
+  font-weight: 800 !important;
+}
+
+.theme-purple-dream .dashboard__date,
+.theme-purple-dream .dashboard__member-count,
+.theme-purple-dream .dashboard__stat-label,
+.theme-purple-dream .dashboard__action-name,
+.theme-purple-dream .dashboard__member-name,
+.theme-purple-dream .settings__item-label,
+.theme-purple-dream .settings__item-value,
+.theme-purple-dream p,
+.theme-purple-dream span {
+  color: inherit;
+}
+
+.theme-purple-dream .dashboard__date,
+.theme-purple-dream .dashboard__stat-label,
+.theme-purple-dream .dashboard__member-count,
+.theme-purple-dream .settings__item-label {
+  color: var(--pd-brown) !important;
+}
+
+.theme-purple-dream .base-card,
+.theme-purple-dream .dashboard__quick-actions .base-card,
+.theme-purple-dream .dashboard__overview-cards .base-card,
+.theme-purple-dream .dashboard__section > .base-card,
+.theme-purple-dream .settings__section,
+.theme-purple-dream .settings__profile,
+.theme-purple-dream .product-card,
+.theme-purple-dream .shop-browse__balance,
+.theme-purple-dream .chore-card {
+  background: var(--pd-surface) !important;
+  border: 1px solid var(--pd-card-border) !important;
+  border-radius: 24px !important;
+  box-shadow: var(--shadow-lg) !important;
+  overflow: visible !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.theme-purple-dream .base-card::before,
+.theme-purple-dream .product-card::before,
+.theme-purple-dream .settings__theme-card::before,
+.theme-purple-dream .chore-card::before {
+  display: none !important;
+}
+
+.theme-purple-dream .dashboard__welcome {
+  align-items: flex-start !important;
+  margin-bottom: 48px !important;
+}
+
+.theme-purple-dream .dashboard__welcome-content {
+  text-align: center !important;
+  flex: 1 1 auto !important;
+}
+
+.theme-purple-dream .dashboard__greeting {
+  font-size: 28px !important;
+  letter-spacing: 0.02em !important;
+}
+
+.theme-purple-dream .dashboard__points-card {
+  background: var(--pd-active) !important;
+  border-radius: 20px !important;
+  color: #fff !important;
+  padding: 22px 30px !important;
+  box-shadow: 0 20px 44px rgba(255, 132, 148, 0.22) !important;
+}
+
+.theme-purple-dream .dashboard__points-label,
+.theme-purple-dream .dashboard__points-value {
+  color: #fff !important;
+}
+
+.theme-purple-dream .dashboard__points-value {
+  font-size: 28px !important;
+  line-height: 1 !important;
+}
+
+.theme-purple-dream .dashboard__quick-actions {
+  gap: 22px !important;
+}
+
+.theme-purple-dream .dashboard__quick-actions .base-card {
+  min-height: 170px !important;
+  box-shadow: 0 22px 58px rgba(187, 150, 201, 0.18) !important;
+}
+
+.theme-purple-dream .dashboard__action {
+  gap: 22px !important;
+  padding: 24px 16px !important;
+}
+
+.theme-purple-dream .dashboard__action-icon {
+  width: 62px !important;
+  height: 62px !important;
+  border-radius: 18px !important;
+}
+
+.theme-purple-dream .dashboard__action-icon[style] {
+  background-color: var(--pd-active-soft) !important;
+}
+
+.theme-purple-dream .dashboard__quick-actions .base-card:nth-child(2) .dashboard__action-icon[style] {
+  background-color: #E8EEF9 !important;
+}
+
+.theme-purple-dream .dashboard__quick-actions .base-card:nth-child(3) .dashboard__action-icon[style] {
+  background-color: #EFF6E6 !important;
+}
+
+.theme-purple-dream .dashboard__quick-actions .base-card:nth-child(4) .dashboard__action-icon[style] {
+  background-color: #F5E8F7 !important;
+}
+
+.theme-purple-dream .dashboard__quick-actions .base-card:nth-child(1) svg {
+  color: #FF7F73 !important;
+  stroke: #FF7F73 !important;
+}
+
+.theme-purple-dream .dashboard__quick-actions .base-card:nth-child(2) svg {
+  color: var(--pd-blue) !important;
+  stroke: var(--pd-blue) !important;
+}
+
+.theme-purple-dream .dashboard__quick-actions .base-card:nth-child(3) svg {
+  color: var(--pd-green) !important;
+  stroke: var(--pd-green) !important;
+}
+
+.theme-purple-dream .dashboard__quick-actions .base-card:nth-child(4) svg {
+  color: #C878C7 !important;
+  stroke: #C878C7 !important;
+}
+
+.theme-purple-dream .dashboard__action-name {
+  color: #4E352E !important;
+  font-weight: 800 !important;
+  font-size: 16px !important;
+}
+
+.theme-purple-dream .dashboard__overview-cards {
+  gap: 18px !important;
+}
+
+.theme-purple-dream .dashboard__stat-value--income {
+  color: #75B843 !important;
+}
+
+.theme-purple-dream .dashboard__stat-value--expense {
+  color: #F05252 !important;
+}
+
+.theme-purple-dream .dashboard__stat-icon--income {
+  color: #75B843 !important;
+  stroke: #75B843 !important;
+}
+
+.theme-purple-dream .dashboard__stat-icon--expense {
+  color: #F05252 !important;
+  stroke: #F05252 !important;
+}
+
+.theme-purple-dream .dashboard__members {
+  min-height: 150px !important;
+  align-items: center !important;
+}
+
+.theme-purple-dream .dashboard__member-badge {
+  background: #EBDDF1 !important;
+  color: #6B554E !important;
+  border-radius: 8px !important;
+}
+
+.theme-purple-dream .dashboard__member-add-btn {
+  border-color: #BFAFA9 !important;
+  color: #A98F88 !important;
+  background: transparent !important;
+}
+
+.theme-purple-dream .level-badge {
+  background: #EFE5FF !important;
+  color: #7049D9 !important;
+  border-color: #CDB6FF !important;
+  box-shadow: 0 10px 24px rgba(123, 92, 205, 0.14) !important;
+}
+
+.theme-purple-dream .level-badge__text {
+  color: #7049D9 !important;
+}
+
+.theme-purple-dream .avatar {
+  box-shadow: none !important;
+}
+
+.theme-purple-dream .base-button--primary,
+.theme-purple-dream .shop-browse .product-card__btn:not(:disabled),
+.theme-purple-dream .ai-agent-floating-ball {
+  background: var(--pd-active) !important;
+  color: #fff !important;
+  box-shadow: 0 18px 36px rgba(255, 132, 148, 0.24) !important;
+}
+
+.theme-purple-dream .base-button--ghost,
+.theme-purple-dream a {
+  color: var(--pd-purple) !important;
+}
+
+.theme-purple-dream .base-button--ghost:hover:not(:disabled) {
+  background: rgba(117, 88, 165, 0.10) !important;
+  color: var(--pd-title) !important;
+}
+
+.theme-purple-dream input,
+.theme-purple-dream textarea,
+.theme-purple-dream select,
+.theme-purple-dream .base-input__input {
+  background: #FFFBFF !important;
+  border-color: #E3D8ED !important;
+  color: var(--pd-title) !important;
+}
+
+.theme-purple-dream input:focus,
+.theme-purple-dream textarea:focus,
+.theme-purple-dream select:focus,
+.theme-purple-dream .base-input__input:focus {
+  border-color: #FFA3B2 !important;
+  box-shadow: 0 0 0 4px rgba(255, 163, 178, 0.18) !important;
+}
+
+.theme-purple-dream .settings__theme-card--active {
+  border-color: #FFA3B2 !important;
+  box-shadow: 0 18px 42px rgba(255, 132, 148, 0.22) !important;
+}
+
+.theme-purple-dream .settings__theme-status,
+.theme-purple-dream .product-card__badge {
+  background: var(--pd-active-soft) !important;
+  color: var(--pd-title) !important;
+}
+
+// Purple Dream v2 page-complete layer — shared surfaces, lists, forms, tabs.
+.theme-purple-dream {
+  .auth-layout {
+    background: var(--pd-bg) !important;
+  }
+
+  .auth-layout__content,
+  .login-page__form,
+  .register-page__form,
+  .expense-list__overview-card,
+  .overview-card,
+  .stat-card,
+  .summary-card,
+  .list-card,
+  .trip-card,
+  .todo-list-card,
+  .store-group,
+  .transaction-item,
+  .history-item,
+  .income-item,
+  .expense-item,
+  .purchase-item,
+  .shopping-item,
+  .admin-tools__panel,
+  .admin-tools__section,
+  .ai-panel__confirm-card,
+  .ai-panel__memory-card,
+  .ai-panel__context-card,
+  .category-item,
+  .category-picker__group,
+  .settlement__item,
+  .budget-overview,
+  .category-detail {
+    background: var(--pd-surface) !important;
+    border: 1px solid rgba(255, 255, 255, 0.84) !important;
+    border-radius: 24px !important;
+    box-shadow: 0 18px 44px rgba(163, 127, 190, 0.14) !important;
+  }
+
+  .login-page__title,
+  .register-page__title,
+  .shopping-list-page__title,
+  .chore-board__title,
+  .todo-page__title,
+  .trip-list__title,
+  .trip-detail__name,
+  .form-header__title,
+  .admin-tools__headline-title,
+  .expense-group__title,
+  .store-group__name,
+  .list-card__name,
+  .trip-card__name,
+  .todo-list-card__title,
+  .product-card__name,
+  .purchase-item__name,
+  .transaction-item__title,
+  .history-item__title,
+  .income-item__title,
+  .expense-item__desc,
+  .shopping-item__name,
+  .chore-card__title {
+    color: var(--pd-title) !important;
+    font-weight: 800 !important;
+  }
+
+  .login-page__subtitle,
+  .register-page__subtitle,
+  .todo-page__subtitle,
+  .todo-page__hint,
+  .form-header__meta,
+  .expense-item__meta,
+  .expense-item__payer,
+  .expense-item__date,
+  .shopping-item__meta,
+  .shopping-item__note,
+  .transaction-item__time,
+  .history-item__meta,
+  .purchase-item__meta,
+  .purchase-item__date,
+  .trip-card__destination,
+  .trip-card__dates,
+  .trip-card__meta,
+  .list-card__count,
+  .store-group__count,
+  .filter__label,
+  .month-picker__label,
+  .todo-filter__label,
+  .category-tip__text,
+  .edit-form__hint,
+  .settings__hint,
+  .product-image-uploader__hint {
+    color: var(--pd-brown) !important;
+  }
+
+  .shop-browse__tab,
+  .shop-owned__tab,
+  .expense-stats__tab,
+  .trip-list__tab,
+  .price-selector__btn,
+  .points-selector__btn,
+  .repeat-selector__btn,
+  .weekday-selector__btn,
+  .currency-picker__item,
+  .category-picker__item,
+  .split-picker__option,
+  .split-picker__member,
+  .assignee-selector__btn,
+  .register-page__mode-btn,
+  .todo-filter__date,
+  .toggle-btn__track {
+    background: rgba(255, 251, 255, 0.82) !important;
+    color: var(--pd-brown) !important;
+    border: 1px solid #E5D8EE !important;
+    box-shadow: none !important;
+  }
+
+  .shop-browse__tab--active,
+  .shop-owned__tab--active,
+  .expense-stats__tab--active,
+  .trip-list__tab--active,
+  .price-selector__btn--active,
+  .points-selector__btn--active,
+  .repeat-selector__btn--active,
+  .weekday-selector__btn--active,
+  .currency-picker__item--active,
+  .category-picker__item--active,
+  .split-picker__option--active,
+  .split-picker__member--active,
+  .assignee-selector__btn--active,
+  .register-page__mode-btn--active,
+  .todo-filter__date--active,
+  .toggle-btn__track--active {
+    background: var(--pd-active) !important;
+    color: #fff !important;
+    border-color: transparent !important;
+    box-shadow: 0 14px 32px rgba(111, 73, 255, 0.22) !important;
+  }
+
+  .shop-browse__tab--active *,
+  .shop-owned__tab--active *,
+  .expense-stats__tab--active *,
+  .trip-list__tab--active *,
+  .category-picker__item--active *,
+  .split-picker__member--active *,
+  .register-page__mode-btn--active * {
+    color: #fff !important;
+    stroke: #fff !important;
+  }
+
+  .base-modal,
+  .modal-host__modal,
+  .purchase-modal,
+  .use-modal,
+  .expense-modal,
+  .split-modal,
+  .edit-modal {
+    background: var(--pd-surface) !important;
+    border-radius: 28px !important;
+    box-shadow: 0 32px 90px rgba(82, 55, 112, 0.22) !important;
+  }
+
+  .base-modal__title,
+  .purchase-modal__info h3,
+  .use-modal__info h3,
+  .edit-modal__budgets-header,
+  .category-tip__title {
+    color: var(--pd-title) !important;
+    font-weight: 800 !important;
+  }
+
+  .base-modal__close,
+  .product-card__action,
+  .expense-item__menu-btn,
+  .expense-item__edit,
+  .income-item__edit,
+  .shopping-item__delete,
+  .todo-item__actions button,
+  .chore-card__btn--ghost {
+    background: rgba(117, 88, 165, 0.08) !important;
+    color: var(--pd-purple) !important;
+    border-radius: 14px !important;
+  }
+
+  .product-card__action--danger,
+  .expense-item__delete,
+  .income-item__delete,
+  .app-header__dropdown-item--danger {
+    background: rgba(240, 82, 82, 0.10) !important;
+    color: #F05252 !important;
+  }
+
+  .overview-card__icon,
+  .stat-card__icon,
+  .summary-card__icon,
+  .list-card__icon,
+  .category-item__icon,
+  .store-group__icon,
+  .transaction-item__icon,
+  .history-item__diamond,
+  .product-card__placeholder,
+  .purchase-item__placeholder,
+  .empty-state__image,
+  .daily-reward__icon {
+    background: var(--pd-active-soft) !important;
+    color: var(--pd-purple) !important;
+    border-radius: 18px !important;
+  }
+
+  .overview-card__icon--income,
+  .stat-card__icon--earn,
+  .stat-card__icon--earned,
+  .summary-card__icon--income {
+    background: #EEF7E7 !important;
+    color: #75B843 !important;
+  }
+
+  .overview-card__icon--expense,
+  .stat-card__icon--spend,
+  .stat-card__icon--spent {
+    background: #FFE8E8 !important;
+    color: #F05252 !important;
+  }
+
+  .overview-card__icon--balance,
+  .stat-card__icon--balance,
+  .summary-card__icon--balance,
+  .summary-card__icon--reserve {
+    background: #E8EEF9 !important;
+    color: var(--pd-blue) !important;
+  }
+
+  .overview-card__value,
+  .stat-card__value,
+  .summary-card__value,
+  .budget-total__value,
+  .budget-overview__value,
+  .budget-overview__remaining-value,
+  .expense-item__amount,
+  .income-item__amount,
+  .transaction-item__amount,
+  .history-item__points,
+  .purchase-modal__price-value,
+  .purchase-modal__after-value,
+  .shop-browse .balance-card__value {
+    color: var(--pd-title) !important;
+    font-weight: 800 !important;
+  }
+
+  .overview-card__value--income,
+  .stat-card__value--earn,
+  .stat-card__value--earned,
+  .summary-card__value--ok,
+  .income-item__amount,
+  .transaction-group__earn {
+    color: #75B843 !important;
+  }
+
+  .overview-card__value--expense,
+  .stat-card__value--spend,
+  .stat-card__value--spent,
+  .summary-card__value--warn,
+  .expense-item__amount,
+  .transaction-group__spend,
+  .budget-overview__remaining-value--negative {
+    color: #F05252 !important;
+  }
+
+  .progress-bar__fill,
+  .shopping-detail__progress-fill,
+  .trip-card__progress-bar,
+  .trip-stats__progress,
+  .category-item__progress-bar,
+  .category-detail__progress-bar,
+  .budget-overview__progress-bar,
+  .settings__progress-fill,
+  .list-card__progress-bar {
+    background: var(--pd-active) !important;
+    border-radius: 999px !important;
+  }
+
+  .progress-bar,
+  .shopping-detail__progress,
+  .category-item__progress,
+  .category-detail__progress,
+  .budget-overview__progress,
+  .settings__progress-bar,
+  .list-card__progress {
+    background: #EFE6F6 !important;
+    border-radius: 999px !important;
+  }
+
+  .chore-board__stats,
+  .expense-list__filters,
+  .filters,
+  .expenses-toolbar,
+  .expense-stats__filters,
+  .expense-stats__overview,
+  .income-page__summary,
+  .income-page__trend,
+  .shop-owned__tabs,
+  .transactions__stats,
+  .shopping-detail__stores,
+  .trip-stats__overview,
+  .trip-stats__details,
+  .todo-list-card__filters,
+  .admin-tools__headline {
+    background: rgba(255, 252, 255, 0.78) !important;
+    border: 1px solid rgba(255, 255, 255, 0.78) !important;
+    border-radius: 24px !important;
+    box-shadow: 0 14px 34px rgba(163, 127, 190, 0.11) !important;
+  }
+
+  .column__header,
+  .history-group__header,
+  .expense-group__header,
+  .transaction-group__header,
+  .store-group__header,
+  .list-card__header,
+  .todo-list-card__header,
+  .filters__header {
+    background: transparent !important;
+    color: var(--pd-title) !important;
+    border-color: #E7DDEE !important;
+  }
+
+  .column__header--pending,
+  .column__header--in-progress,
+  .column__header--completed {
+    border-radius: 20px !important;
+    background: rgba(255, 252, 255, 0.86) !important;
+  }
+
+  .chore-card__btn--complete,
+  .todo-item__actions button:first-child,
+  .shopping-item__checkbox--checked,
+  .square-check__box--checked {
+    background: var(--pd-active) !important;
+    color: #fff !important;
+    border-color: transparent !important;
+  }
+
+  .chore-card__actions,
+  .chore-card__primary-actions,
+  .chore-card__secondary-actions {
+    overflow: visible !important;
+  }
+
+  .chore-card__btn {
+    opacity: 1 !important;
+    visibility: visible !important;
+  }
+
+  .chore-card__btn--delete {
+    background: rgba(240, 82, 82, 0.12) !important;
+    color: #F05252 !important;
+    border-color: transparent !important;
+  }
+
+  .shopping-item__checkbox,
+  .square-check__box {
+    border-color: #D9CBE8 !important;
+    background: #FFFBFF !important;
+  }
+
+  .shopping-item__name--checked,
+  .todo-item--completed .todo-item__title {
+    color: var(--pd-brown) !important;
+    opacity: 0.72;
+  }
+
+  .app-header__dropdown {
+    background: var(--pd-surface) !important;
+    border: 1px solid #E8DFF0 !important;
+    border-radius: 22px !important;
+    box-shadow: 0 24px 58px rgba(99, 67, 128, 0.18) !important;
+  }
+
+  .app-header__dropdown-item:hover {
+    background: var(--pd-active-soft) !important;
+    color: var(--pd-title) !important;
+  }
+
+  .base-toast {
+    background: var(--pd-surface) !important;
+    border: 1px solid rgba(255, 255, 255, 0.82) !important;
+    border-radius: 18px !important;
+    box-shadow: 0 18px 42px rgba(120, 86, 172, 0.18) !important;
+  }
+
+  .ai-panel__bubble--assistant {
+    background: #FFFBFF !important;
+    color: var(--pd-title) !important;
+    border: 1px solid #E8DFF0 !important;
+  }
+
+  .ai-panel__bubble--user {
+    background: var(--pd-active) !important;
+    color: #fff !important;
+  }
+
+  .ai-panel__input,
+  .ai-panel__composer,
+  .ai-panel__textarea {
+    background: #FFFBFF !important;
+    border-color: #E3D8ED !important;
+  }
+
+  .empty-state__title {
+    color: var(--pd-title) !important;
+  }
+
+  .empty-state__description {
+    color: var(--pd-brown) !important;
+  }
+}
+
+// Purple Dream v2 detail pass — creation/edit screens, utility controls, and missed widgets.
+.theme-purple-dream {
+  .add-form,
+  .create-form,
+  .edit-form,
+  .chore-create__form,
+  .chore-edit__form,
+  .shop-create__form,
+  .shop-edit__form,
+  .trip-create__form,
+  .expense-add__amount-section,
+  .expense-add__field,
+  .expense-add__balance,
+  .expense-add__balance-warning,
+  .chore-history__stats,
+  .chore-history__filter,
+  .budget-category,
+  .overview-stat,
+  .price-input,
+  .stock-input,
+  .trend-header,
+  .level-item,
+  .form-field,
+  .product-image-uploader__preview,
+  .product-image-uploader__crop,
+  .product-image-uploader__crop-side {
+    background: var(--pd-surface) !important;
+    border: 1px solid rgba(255, 255, 255, 0.84) !important;
+    border-radius: 24px !important;
+    box-shadow: 0 18px 44px rgba(163, 127, 190, 0.13) !important;
+  }
+
+  .add-form__label,
+  .form-label,
+  .form-label__icon,
+  .edit-form__field label,
+  .expense-add__label,
+  .budget-category__name,
+  .overview-stat__label,
+  .level-item__label,
+  .trend-header__title,
+  .product-image-uploader__label,
+  .product-image-uploader__crop-title {
+    color: var(--pd-title) !important;
+    font-weight: 800 !important;
+  }
+
+  .expense-add__badge,
+  .expense-add__currency-btn,
+  .expense-add__date-part,
+  .expense-add__date-picker-btn,
+  .add-form__store-btn,
+  .budget-category__toggle,
+  .price-input__icon,
+  .stock-input__stepper,
+  .stock-input__btn {
+    background: rgba(255, 251, 255, 0.86) !important;
+    border: 1px solid #E5D8EE !important;
+    color: var(--pd-brown) !important;
+    border-radius: 16px !important;
+  }
+
+  .add-form__store-btn--active,
+  .expense-add__currency-btn--active,
+  .expense-add__date-part--active,
+  .budget-category__toggle--active {
+    background: var(--pd-active) !important;
+    border-color: transparent !important;
+    color: #fff !important;
+    box-shadow: 0 14px 32px rgba(255, 132, 148, 0.22) !important;
+  }
+
+  .expense-add__amount-input,
+  .price-input__field,
+  .stock-input__input,
+  .form-field__input,
+  .edit-modal__budget-input,
+  .budget-category__input {
+    background: #FFFBFF !important;
+    border-color: #E3D8ED !important;
+    color: var(--pd-title) !important;
+    border-radius: 18px !important;
+  }
+
+  .expense-add__balance-title,
+  .expense-add__balance-value,
+  .overview-stat__value,
+  .budget-category__currency,
+  .level-item__value {
+    color: var(--pd-title) !important;
+    font-weight: 800 !important;
+  }
+
+  .expense-add__balance-value--ok {
+    color: #75B843 !important;
+  }
+
+  .expense-add__balance-value--warn {
+    color: #F05252 !important;
+  }
+
+  .overview-stat__icon,
+  .budget-category__icon,
+  .level-item__dot,
+  .loading-spinner__circle,
+  .ai-ball__badge {
+    background: var(--pd-active-soft) !important;
+    color: var(--pd-purple) !important;
+    border-color: #F4C9D1 !important;
+  }
+
+  .overview-stat__icon--income {
+    background: #EEF7E7 !important;
+    color: #75B843 !important;
+  }
+
+  .overview-stat__icon--expense {
+    background: #FFE8E8 !important;
+    color: #F05252 !important;
+  }
+
+  .ai-floating-panel__resize,
+  .level-up__content {
+    border-color: rgba(255, 255, 255, 0.42) !important;
+  }
+
+  .level-up__btn {
+    background: var(--pd-active) !important;
+    color: #fff !important;
+  }
+
+  .chore-create__submit,
+  .shop-create__submit,
+  .create-form__actions .base-button--primary,
+  .edit-form__actions .base-button--primary,
+  .chore-edit__actions .base-button--primary,
+  .shop-edit__actions .base-button--primary {
+    background: var(--pd-active) !important;
+    color: #fff !important;
+    box-shadow: 0 18px 36px rgba(111, 73, 255, 0.24) !important;
+  }
+}
+
+// Purple Dream v2 correction pass — fix oversized dashboard/layout from the live screenshot.
+// Target: denser image2-style app canvas, not giant washed-out cards.
+.theme-purple-dream {
+  --pd-bg: linear-gradient(135deg, #F4ECFF 0%, #F7EEFF 38%, #FFF1F7 68%, #F0F7FF 100%);
+  --pd-surface: rgba(255, 253, 255, 0.88);
+  --pd-header: rgba(255, 253, 255, 0.92);
+  --pd-sidebar: rgba(255, 253, 255, 0.78);
+  --pd-active: linear-gradient(135deg, #6F49FF 0%, #9670FF 58%, #D96DFF 100%);
+  --pd-active-soft: #EFE7FF;
+  --pd-title: #2A1958;
+  --pd-brown: #876B63;
+  --shadow-lg: 0 18px 48px rgba(126, 85, 164, 0.13);
+}
+
+.theme-purple-dream body::before {
+  background:
+    radial-gradient(circle at 18% 14%, rgba(214, 191, 255, 0.52), transparent 24%),
+    radial-gradient(circle at 54% 38%, rgba(242, 210, 255, 0.48), transparent 26%),
+    radial-gradient(circle at 82% 22%, rgba(255, 218, 232, 0.52), transparent 24%),
+    radial-gradient(circle at 88% 82%, rgba(221, 240, 255, 0.62), transparent 28%),
+    var(--pd-bg) !important;
+}
+
+.theme-purple-dream .default-layout__main {
+  padding: 34px 42px 52px !important;
+}
+
+.theme-purple-dream .dashboard {
+  width: min(100%, 1120px) !important;
+  max-width: 1120px !important;
+  margin: 0 auto !important;
+}
+
+.theme-purple-dream .app-sidebar__link {
+  border-radius: 22px !important;
+  font-weight: 700 !important;
+}
+
+.theme-purple-dream .app-sidebar__link--active {
+  box-shadow: 0 14px 30px rgba(111, 73, 255, 0.20) !important;
+}
+
+.theme-purple-dream .dashboard__welcome {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  align-items: center !important;
+  gap: 22px !important;
+  margin-bottom: 30px !important;
+}
+
+.theme-purple-dream .dashboard__welcome-content {
+  text-align: left !important;
+  padding: 6px 0 !important;
+}
+
+.theme-purple-dream .dashboard__greeting {
+  font-size: 30px !important;
+  line-height: 1.2 !important;
+  letter-spacing: 0 !important;
+  margin-bottom: 8px !important;
+}
+
+.theme-purple-dream .dashboard__date {
+  font-size: 15px !important;
+}
+
+.theme-purple-dream .dashboard__points-card {
+  min-width: 172px !important;
+  min-height: 92px !important;
+  padding: 18px 24px !important;
+  border-radius: 26px !important;
+}
+
+.theme-purple-dream .dashboard__points-value {
+  font-size: 30px !important;
+}
+
+.theme-purple-dream .dashboard__section {
+  margin-bottom: 34px !important;
+}
+
+.theme-purple-dream .dashboard__section-header {
+  margin-bottom: 14px !important;
+}
+
+.theme-purple-dream .dashboard__section-title {
+  font-size: 22px !important;
+  line-height: 1.25 !important;
+}
+
+.theme-purple-dream .dashboard__quick-actions {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 16px !important;
+}
+
+.theme-purple-dream .dashboard__quick-actions .base-card {
+  border-radius: 28px !important;
+  box-shadow: 0 18px 42px rgba(155, 118, 176, 0.13) !important;
+}
+
+.theme-purple-dream .dashboard__action {
+  gap: 16px !important;
+}
+
+.theme-purple-dream .dashboard__action-icon {
+  border-radius: 18px !important;
+}
+
+.theme-purple-dream .dashboard__action-name {
+  font-size: 15px !important;
+  line-height: 1.2 !important;
+}
+
+.theme-purple-dream .dashboard__overview-cards {
+  gap: 16px !important;
+}
+
+.theme-purple-dream .dashboard__overview-cards .base-card {
+  border-radius: 26px !important;
+  min-height: 116px !important;
+}
+
+.theme-purple-dream .dashboard__stat {
+  gap: 14px !important;
+  padding: 4px 2px !important;
+}
+
+.theme-purple-dream .dashboard__stat-value {
+  font-size: 26px !important;
+  line-height: 1.1 !important;
+}
+
+.theme-purple-dream .dashboard__members {
+  min-height: 112px !important;
+  gap: 28px !important;
+  padding: 8px 4px !important;
+}
+
+.theme-purple-dream .dashboard__section > .base-card {
+  border-radius: 28px !important;
+  box-shadow: 0 18px 42px rgba(155, 118, 176, 0.12) !important;
+}
+
+@media (min-width: 1280px) {
+  .theme-purple-dream .dashboard {
+    max-width: 1180px !important;
+  }
+}
+
+@media (max-width: 1024px) {
+  .theme-purple-dream .default-layout__main {
+    padding: 24px 18px 92px !important;
+  }
+
+  .theme-purple-dream .dashboard__welcome {
+    grid-template-columns: 1fr !important;
+  }
+
+  .theme-purple-dream .dashboard__quick-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+// Purple Dream dark mode: same layout, different atmosphere.
+.dark-mode.theme-purple-dream {
+  color-scheme: dark;
+  --color-primary: #C3A4FF;
+  --color-primary-light: #E0C9FF;
+  --color-primary-lighter: rgba(195, 164, 255, 0.16);
+  --color-primary-dark: #8E68FF;
+  --color-cream: #130A27;
+  --color-cream-light: rgba(33, 21, 58, 0.82);
+  --color-bg: #130A27;
+  --color-card: rgba(31, 21, 54, 0.84);
+  --color-border: rgba(204, 179, 255, 0.2);
+  --color-text-primary: #F7F0FF;
+  --color-text-secondary: #CDBDE8;
+  --color-text-light: #9583B8;
+  --pd-bg:
+    radial-gradient(circle at 18% 12%, rgba(128, 81, 255, 0.34), transparent 26%),
+    radial-gradient(circle at 76% 20%, rgba(217, 109, 255, 0.22), transparent 28%),
+    radial-gradient(circle at 82% 82%, rgba(86, 190, 255, 0.16), transparent 30%),
+    linear-gradient(135deg, #0E071E 0%, #17102F 42%, #21123A 72%, #101D34 100%);
+  --pd-surface: rgba(31, 21, 54, 0.82);
+  --pd-surface-soft: rgba(39, 27, 68, 0.74);
+  --pd-header: rgba(18, 10, 35, 0.88);
+  --pd-sidebar: rgba(16, 10, 32, 0.82);
+  --pd-active: linear-gradient(135deg, #8E68FF 0%, #B17AFF 54%, #E36DFF 100%);
+  --pd-active-soft: rgba(177, 122, 255, 0.18);
+  --pd-title: #F7F0FF;
+  --pd-brown: #CDBDE8;
+  --pd-purple: #D8C2FF;
+  --pd-blue: #91D8FF;
+  --pd-green: #A9E68F;
+  --pd-card-border: rgba(224, 205, 255, 0.18);
+  --pd-float-pink: rgba(227, 109, 255, 0.16);
+  --theme-aurora: var(--pd-bg);
+  --theme-glass: linear-gradient(145deg, rgba(42, 29, 74, 0.86), rgba(24, 15, 44, 0.72));
+  --theme-glass-strong: linear-gradient(145deg, rgba(51, 35, 89, 0.94), rgba(28, 18, 51, 0.88));
+  --theme-ink: #F7F0FF;
+  --theme-muted: #CDBDE8;
+  --theme-rim: rgba(255, 255, 255, 0.12);
+  --theme-line: rgba(204, 179, 255, 0.18);
+  --theme-glow: 0 0 34px rgba(177, 122, 255, 0.36);
+  --theme-button: var(--pd-active);
+  --theme-button-shadow: 0 16px 34px rgba(142, 104, 255, 0.26), 0 0 22px rgba(227, 109, 255, 0.16);
+  --shadow-sm: 0 10px 24px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 18px 42px rgba(0, 0, 0, 0.34);
+  --shadow-lg: 0 28px 76px rgba(0, 0, 0, 0.42);
+}
+
+.dark-mode.theme-purple-dream body,
+.dark-mode.theme-purple-dream .default-layout,
+.dark-mode.theme-purple-dream .auth-layout {
+  background: var(--pd-bg) !important;
+  color: var(--pd-title) !important;
+}
+
+.dark-mode.theme-purple-dream body::before {
+  background:
+    radial-gradient(circle at 16% 12%, rgba(142, 104, 255, 0.38), transparent 24%),
+    radial-gradient(circle at 56% 34%, rgba(227, 109, 255, 0.22), transparent 28%),
+    radial-gradient(circle at 86% 26%, rgba(145, 216, 255, 0.16), transparent 24%),
+    radial-gradient(circle at 84% 86%, rgba(111, 73, 255, 0.22), transparent 30%),
+    linear-gradient(135deg, #0E071E 0%, #17102F 42%, #21123A 72%, #101D34 100%) !important;
+}
+
+.dark-mode.theme-purple-dream .auth-layout__background {
+  opacity: 0.34;
+}
+
+.dark-mode.theme-purple-dream .app-header,
+.dark-mode.theme-purple-dream .app-sidebar,
+.dark-mode.theme-purple-dream .bottom-nav {
+  background: var(--pd-header) !important;
+  border-color: rgba(204, 179, 255, 0.16) !important;
+  box-shadow: 0 16px 44px rgba(0, 0, 0, 0.22) !important;
+  backdrop-filter: blur(18px) saturate(1.12) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(1.12) !important;
+}
+
+.dark-mode.theme-purple-dream .app-sidebar,
+.dark-mode.theme-purple-dream .bottom-nav {
+  background: var(--pd-sidebar) !important;
+}
+
+.dark-mode.theme-purple-dream .app-sidebar__footer,
+.dark-mode.theme-purple-dream .settings__section-header,
+.dark-mode.theme-purple-dream .settings__item,
+.dark-mode.theme-purple-dream .settings__form-item {
+  border-color: rgba(204, 179, 255, 0.12) !important;
+}
+
+.dark-mode.theme-purple-dream .base-card,
+.dark-mode.theme-purple-dream .base-modal,
+.dark-mode.theme-purple-dream .base-toast,
+.dark-mode.theme-purple-dream .ai-panel,
+.dark-mode.theme-purple-dream .settings__section,
+.dark-mode.theme-purple-dream .settings__profile,
+.dark-mode.theme-purple-dream .product-card,
+.dark-mode.theme-purple-dream .shop-browse__balance,
+.dark-mode.theme-purple-dream .chore-card,
+.dark-mode.theme-purple-dream .dashboard__quick-actions .base-card,
+.dark-mode.theme-purple-dream .dashboard__overview-cards .base-card,
+.dark-mode.theme-purple-dream .dashboard__section > .base-card {
+  background: var(--theme-glass) !important;
+  border-color: var(--theme-line) !important;
+  box-shadow: var(--shadow-md), inset 0 1px 0 var(--theme-rim) !important;
+}
+
+.dark-mode.theme-purple-dream .chore-card {
+  overflow: visible !important;
+}
+
+.dark-mode.theme-purple-dream .base-card::before,
+.dark-mode.theme-purple-dream .settings__section::before,
+.dark-mode.theme-purple-dream .settings__profile::before,
+.dark-mode.theme-purple-dream .product-card::before,
+.dark-mode.theme-purple-dream .chore-card::before {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.12), transparent 34%),
+    radial-gradient(circle at 100% 0%, rgba(227, 109, 255, 0.12), transparent 34%);
+}
+
+.dark-mode.theme-purple-dream .dashboard__welcome {
+  background:
+    linear-gradient(135deg, rgba(48, 32, 82, 0.78), rgba(24, 15, 44, 0.68)),
+    radial-gradient(circle at 88% 18%, rgba(255, 255, 255, 0.12) 0 46px, transparent 47px),
+    radial-gradient(circle at 24% 18%, rgba(142, 104, 255, 0.24), transparent 34%),
+    radial-gradient(circle at 74% 82%, rgba(227, 109, 255, 0.14), transparent 36%) !important;
+  border-color: rgba(204, 179, 255, 0.18) !important;
+  box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 255, 255, 0.11) !important;
+}
+
+.dark-mode.theme-purple-dream .app-header__brand,
+.dark-mode.theme-purple-dream .app-header__points,
+.dark-mode.theme-purple-dream .dashboard__points-card,
+.dark-mode.theme-purple-dream .dashboard__member-add-btn,
+.dark-mode.theme-purple-dream .settings__toggle,
+.dark-mode.theme-purple-dream .settings__theme-status,
+.dark-mode.theme-purple-dream .balance-card__icon,
+.dark-mode.theme-purple-dream .product-card__badge,
+.dark-mode.theme-purple-dream .overview-stat__icon,
+.dark-mode.theme-purple-dream .budget-category__icon,
+.dark-mode.theme-purple-dream .level-item__dot,
+.dark-mode.theme-purple-dream .loading-spinner__circle,
+.dark-mode.theme-purple-dream .ai-ball__badge {
+  background: rgba(177, 122, 255, 0.16) !important;
+  border-color: rgba(204, 179, 255, 0.18) !important;
+  color: var(--pd-purple) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+}
+
+.dark-mode.theme-purple-dream .dashboard__quick-actions .dashboard__action-icon,
+.dark-mode.theme-purple-dream .dashboard__quick-actions .dashboard__action-icon[style] {
+  position: relative;
+  background:
+    radial-gradient(circle at 28% 20%, rgba(255, 255, 255, 0.28), transparent 0 18px),
+    linear-gradient(145deg, rgba(184, 119, 255, 0.28), rgba(112, 74, 222, 0.18) 58%, rgba(255, 127, 218, 0.18)) !important;
+  border: 1px solid rgba(221, 202, 255, 0.24) !important;
+  box-shadow:
+    0 14px 30px rgba(109, 60, 219, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -12px 20px rgba(20, 10, 43, 0.2) !important;
+}
+
+.dark-mode.theme-purple-dream .dashboard__quick-actions .base-card:nth-child(1) .dashboard__action-icon[style] {
+  background:
+    radial-gradient(circle at 28% 20%, rgba(255, 255, 255, 0.28), transparent 0 18px),
+    linear-gradient(145deg, rgba(184, 119, 255, 0.28), rgba(112, 74, 222, 0.18) 58%, rgba(255, 127, 218, 0.18)) !important;
+}
+
+.dark-mode.theme-purple-dream .dashboard__quick-actions .base-card:nth-child(2) .dashboard__action-icon[style] {
+  background:
+    radial-gradient(circle at 28% 20%, rgba(255, 255, 255, 0.25), transparent 0 18px),
+    linear-gradient(145deg, rgba(160, 126, 255, 0.3), rgba(92, 76, 206, 0.2) 58%, rgba(143, 232, 255, 0.14)) !important;
+}
+
+.dark-mode.theme-purple-dream .dashboard__quick-actions .base-card:nth-child(3) .dashboard__action-icon[style] {
+  background:
+    radial-gradient(circle at 28% 20%, rgba(255, 255, 255, 0.25), transparent 0 18px),
+    linear-gradient(145deg, rgba(177, 122, 255, 0.28), rgba(98, 76, 211, 0.2) 58%, rgba(159, 232, 143, 0.13)) !important;
+}
+
+.dark-mode.theme-purple-dream .dashboard__quick-actions .base-card:nth-child(4) .dashboard__action-icon[style] {
+  background:
+    radial-gradient(circle at 28% 20%, rgba(255, 255, 255, 0.25), transparent 0 18px),
+    linear-gradient(145deg, rgba(184, 119, 255, 0.3), rgba(105, 76, 214, 0.2) 58%, rgba(255, 127, 218, 0.15)) !important;
+}
+
+.dark-mode.theme-purple-dream .dashboard__quick-actions .base-card:nth-child(1) .dashboard__action-icon svg {
+  color: #FFD0E8 !important;
+  stroke: #FFD0E8 !important;
+}
+
+.dark-mode.theme-purple-dream .dashboard__quick-actions .base-card:nth-child(2) .dashboard__action-icon svg {
+  color: #CBB8FF !important;
+  stroke: #CBB8FF !important;
+}
+
+.dark-mode.theme-purple-dream .dashboard__quick-actions .base-card:nth-child(3) .dashboard__action-icon svg {
+  color: #D8C7FF !important;
+  stroke: #D8C7FF !important;
+}
+
+.dark-mode.theme-purple-dream .dashboard__quick-actions .base-card:nth-child(4) .dashboard__action-icon svg {
+  color: #F2C2FF !important;
+  stroke: #F2C2FF !important;
+}
+
+.dark-mode.theme-purple-dream .app-header__logo,
+.dark-mode.theme-purple-dream .login-page__logo,
+.dark-mode.theme-purple-dream .register-page__logo,
+.dark-mode.theme-purple-dream .base-button--primary,
+.dark-mode.theme-purple-dream .settings__save-button,
+.dark-mode.theme-purple-dream .shop-browse .product-card__btn:not(:disabled),
+.dark-mode.theme-purple-dream .ai-agent-floating-ball,
+.dark-mode.theme-purple-dream .chore-create__submit,
+.dark-mode.theme-purple-dream .shop-create__submit,
+.dark-mode.theme-purple-dream .create-form__actions .base-button--primary,
+.dark-mode.theme-purple-dream .edit-form__actions .base-button--primary,
+.dark-mode.theme-purple-dream .chore-edit__actions .base-button--primary,
+.dark-mode.theme-purple-dream .shop-edit__actions .base-button--primary {
+  background: var(--pd-active) !important;
+  color: #fff !important;
+  box-shadow: var(--theme-button-shadow) !important;
+}
+
+.dark-mode.theme-purple-dream .app-sidebar__link,
+.dark-mode.theme-purple-dream .bottom-nav__item,
+.dark-mode.theme-purple-dream .app-header__btn,
+.dark-mode.theme-purple-dream .base-button--ghost,
+.dark-mode.theme-purple-dream a {
+  color: var(--pd-brown) !important;
+}
+
+.dark-mode.theme-purple-dream .app-sidebar__link:hover,
+.dark-mode.theme-purple-dream .app-sidebar__link--active,
+.dark-mode.theme-purple-dream .bottom-nav__item--active,
+.dark-mode.theme-purple-dream .app-header__btn:hover,
+.dark-mode.theme-purple-dream .shop-browse__tab--active,
+.dark-mode.theme-purple-dream .shop-owned__tab--active,
+.dark-mode.theme-purple-dream .expense-stats__tab--active,
+.dark-mode.theme-purple-dream .trip-list__tab--active,
+.dark-mode.theme-purple-dream .price-selector__btn--active,
+.dark-mode.theme-purple-dream .points-selector__btn--active,
+.dark-mode.theme-purple-dream .repeat-selector__btn--active,
+.dark-mode.theme-purple-dream .weekday-selector__btn--active,
+.dark-mode.theme-purple-dream .currency-picker__item--active,
+.dark-mode.theme-purple-dream .category-picker__item--active,
+.dark-mode.theme-purple-dream .split-picker__option--active,
+.dark-mode.theme-purple-dream .split-picker__member--active,
+.dark-mode.theme-purple-dream .assignee-selector__btn--active,
+.dark-mode.theme-purple-dream .register-page__mode-btn--active,
+.dark-mode.theme-purple-dream .todo-filter__date--active,
+.dark-mode.theme-purple-dream .toggle-btn__track--active,
+.dark-mode.theme-purple-dream .add-form__store-btn--active,
+.dark-mode.theme-purple-dream .expense-add__currency-btn--active,
+.dark-mode.theme-purple-dream .expense-add__date-part--active,
+.dark-mode.theme-purple-dream .budget-category__toggle--active {
+  background: var(--pd-active) !important;
+  color: #fff !important;
+  border-color: transparent !important;
+  box-shadow: 0 14px 32px rgba(142, 104, 255, 0.24) !important;
+}
+
+.dark-mode.theme-purple-dream .app-header__family-name,
+.dark-mode.theme-purple-dream .dashboard__greeting,
+.dark-mode.theme-purple-dream .dashboard__section-title,
+.dark-mode.theme-purple-dream .shop-browse__title,
+.dark-mode.theme-purple-dream .settings__profile-name,
+.dark-mode.theme-purple-dream .login-page__title,
+.dark-mode.theme-purple-dream .register-page__title,
+.dark-mode.theme-purple-dream h1,
+.dark-mode.theme-purple-dream h2,
+.dark-mode.theme-purple-dream h3,
+.dark-mode.theme-purple-dream .settings__item-label,
+.dark-mode.theme-purple-dream .settings__theme-info strong,
+.dark-mode.theme-purple-dream .expense-add__balance-title,
+.dark-mode.theme-purple-dream .expense-add__balance-value,
+.dark-mode.theme-purple-dream .overview-stat__value,
+.dark-mode.theme-purple-dream .budget-category__currency,
+.dark-mode.theme-purple-dream .level-item__value {
+  color: var(--pd-title) !important;
+  text-shadow: none !important;
+}
+
+.dark-mode.theme-purple-dream .dashboard__date,
+.dark-mode.theme-purple-dream .login-page__subtitle,
+.dark-mode.theme-purple-dream .login-page__footer,
+.dark-mode.theme-purple-dream .login-page__checkbox,
+.dark-mode.theme-purple-dream .register-page__subtitle,
+.dark-mode.theme-purple-dream .register-page__footer,
+.dark-mode.theme-purple-dream .settings__hint,
+.dark-mode.theme-purple-dream .settings__item-value,
+.dark-mode.theme-purple-dream .settings__theme-info small,
+.dark-mode.theme-purple-dream .form-field__label,
+.dark-mode.theme-purple-dream .base-input-label {
+  color: var(--pd-brown) !important;
+}
+
+.dark-mode.theme-purple-dream input,
+.dark-mode.theme-purple-dream textarea,
+.dark-mode.theme-purple-dream select,
+.dark-mode.theme-purple-dream .base-input,
+.dark-mode.theme-purple-dream .base-input__input,
+.dark-mode.theme-purple-dream .settings__input,
+.dark-mode.theme-purple-dream .expense-add__amount-input,
+.dark-mode.theme-purple-dream .price-input__field,
+.dark-mode.theme-purple-dream .stock-input__input,
+.dark-mode.theme-purple-dream .form-field__input,
+.dark-mode.theme-purple-dream .edit-modal__budget-input,
+.dark-mode.theme-purple-dream .budget-category__input {
+  background: rgba(18, 11, 34, 0.72) !important;
+  border-color: rgba(204, 179, 255, 0.18) !important;
+  color: var(--pd-title) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+
+.dark-mode.theme-purple-dream input::placeholder,
+.dark-mode.theme-purple-dream textarea::placeholder,
+.dark-mode.theme-purple-dream .base-input__field::placeholder {
+  color: rgba(205, 189, 232, 0.48) !important;
+}
+
+.dark-mode.theme-purple-dream .shop-browse__tab,
+.dark-mode.theme-purple-dream .shop-owned__tab,
+.dark-mode.theme-purple-dream .expense-stats__tab,
+.dark-mode.theme-purple-dream .trip-list__tab,
+.dark-mode.theme-purple-dream .price-selector__btn,
+.dark-mode.theme-purple-dream .points-selector__btn,
+.dark-mode.theme-purple-dream .repeat-selector__btn,
+.dark-mode.theme-purple-dream .weekday-selector__btn,
+.dark-mode.theme-purple-dream .currency-picker__item,
+.dark-mode.theme-purple-dream .category-picker__item,
+.dark-mode.theme-purple-dream .split-picker__option,
+.dark-mode.theme-purple-dream .split-picker__member,
+.dark-mode.theme-purple-dream .assignee-selector__btn,
+.dark-mode.theme-purple-dream .register-page__mode-btn,
+.dark-mode.theme-purple-dream .todo-filter__date,
+.dark-mode.theme-purple-dream .toggle-btn__track,
+.dark-mode.theme-purple-dream .expense-add__badge,
+.dark-mode.theme-purple-dream .expense-add__currency-btn,
+.dark-mode.theme-purple-dream .expense-add__date-part,
+.dark-mode.theme-purple-dream .expense-add__date-picker-btn,
+.dark-mode.theme-purple-dream .add-form__store-btn,
+.dark-mode.theme-purple-dream .budget-category__toggle,
+.dark-mode.theme-purple-dream .price-input__icon,
+.dark-mode.theme-purple-dream .stock-input__stepper,
+.dark-mode.theme-purple-dream .stock-input__btn {
+  background: rgba(42, 29, 74, 0.66) !important;
+  border-color: rgba(204, 179, 255, 0.16) !important;
+  color: var(--pd-brown) !important;
+  box-shadow: none !important;
+}
+
+.dark-mode.theme-purple-dream .settings__section-header {
+  background: linear-gradient(90deg, rgba(142, 104, 255, 0.14), rgba(227, 109, 255, 0.08), transparent) !important;
+  color: var(--pd-brown) !important;
+}
+
+.dark-mode.theme-purple-dream .settings__theme-card {
+  background: rgba(31, 21, 54, 0.74) !important;
+  border-color: rgba(204, 179, 255, 0.16) !important;
+}
+
+.dark-mode.theme-purple-dream .settings__theme-card--active {
+  border-color: rgba(195, 164, 255, 0.68) !important;
+  box-shadow: 0 18px 42px rgba(142, 104, 255, 0.22), 0 0 0 3px rgba(227, 109, 255, 0.12) !important;
+}
+
+.dark-mode.theme-purple-dream .level-badge {
+  background: rgba(177, 122, 255, 0.2) !important;
+  color: #E7D8FF !important;
+  border-color: rgba(204, 179, 255, 0.24) !important;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22) !important;
+}
+
+.dark-mode.theme-purple-dream .level-badge__text {
+  color: #E7D8FF !important;
+}
+
+.dark-mode.theme-purple-dream .chore-card__actions,
+.dark-mode.theme-purple-dream .chore-card__primary-actions,
+.dark-mode.theme-purple-dream .chore-card__secondary-actions {
+  overflow: visible !important;
+}
+
+.dark-mode.theme-purple-dream .chore-card__btn {
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+.dark-mode.theme-purple-dream .chore-card__btn--complete {
+  background: var(--pd-active) !important;
+  color: #fff !important;
+  border-color: transparent !important;
+  box-shadow: 0 12px 24px rgba(142, 104, 255, 0.22) !important;
+}
+
+.dark-mode.theme-purple-dream .chore-card__btn--delete {
+  background: rgba(255, 127, 168, 0.14) !important;
+  color: #FF7FA8 !important;
+  border-color: transparent !important;
+}
+
+.dark-mode.theme-purple-dream .chore-card__btn--ghost {
+  background: rgba(177, 122, 255, 0.13) !important;
+  color: #E7D8FF !important;
+  border-color: rgba(204, 179, 255, 0.18) !important;
+}
+
+.dark-mode.theme-purple-dream .dashboard__stat-value--income,
+.dark-mode.theme-purple-dream .dashboard__stat-icon--income,
+.dark-mode.theme-purple-dream .expense-add__balance-value--ok,
+.dark-mode.theme-purple-dream .overview-stat__icon--income {
+  color: #9FE88F !important;
+}
+
+.dark-mode.theme-purple-dream .dashboard__stat-value--expense,
+.dark-mode.theme-purple-dream .dashboard__stat-icon--expense,
+.dark-mode.theme-purple-dream .expense-add__balance-value--warn,
+.dark-mode.theme-purple-dream .overview-stat__icon--expense {
+  color: #FF7FA8 !important;
+}
+
+.dark-mode.theme-purple-dream .app-header__dropdown {
+  background: var(--theme-glass-strong) !important;
+  border-color: var(--theme-line) !important;
+}
+
+.dark-mode.theme-purple-dream .theme-purple-dream-click-burst::before {
+  border-color: rgba(195, 164, 255, 0.52);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.86), rgba(177, 122, 255, 0.22) 42%, transparent 68%);
+}
+
+// Purple Dream dark contrast audit pass — keep every screen readable.
+.dark-mode.theme-purple-dream {
+  .expense-list__overview-card,
+  .overview-card,
+  .stat-card,
+  .summary-card,
+  .list-card,
+  .trip-card,
+  .todo-list-card,
+  .store-group,
+  .transaction-item,
+  .history-item,
+  .income-item,
+  .expense-item,
+  .purchase-item,
+  .shopping-item,
+  .admin-tools__panel,
+  .admin-tools__section,
+  .ai-panel__confirm-card,
+  .ai-panel__memory-card,
+  .ai-panel__context-card,
+  .category-item,
+  .category-picker__group,
+  .settlement__item,
+  .budget-overview,
+  .category-detail,
+  .expense-list__filters,
+  .filters,
+  .expenses-toolbar,
+  .expense-stats__filters,
+  .expense-stats__overview,
+  .income-page__summary,
+  .income-page__trend,
+  .shop-owned__tabs,
+  .transactions__stats,
+  .shopping-detail__stores,
+  .trip-stats__overview,
+  .trip-stats__details,
+  .todo-list-card__filters,
+  .admin-tools__headline,
+  .edit-form,
+  .chore-create__form,
+  .chore-edit__form,
+  .shop-create__form,
+  .shop-edit__form,
+  .trip-create__form,
+  .expense-add__amount-section,
+  .expense-add__field,
+  .expense-add__balance,
+  .expense-add__balance-warning,
+  .chore-history__stats,
+  .chore-history__filter,
+  .import-panel,
+  .import-step,
+  .source-option,
+  .file-drop,
+  .batch-item,
+  .preview-table,
+  .review-card,
+  .result-card {
+    background: rgba(31, 21, 54, 0.78) !important;
+    border-color: rgba(204, 179, 255, 0.18) !important;
+    color: var(--pd-title) !important;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+  }
+
+  .filters,
+  .expense-list__filters,
+  .expense-stats__filters,
+  .todo-list-card__filters {
+    background: rgba(43, 30, 74, 0.82) !important;
+  }
+
+  .filters__header,
+  .filters__title,
+  .filters__field,
+  .filters__field span,
+  .filters__label,
+  .filter__label,
+  .month-picker__label,
+  .todo-filter__label,
+  .chore-history__filter-label,
+  .import-step span,
+  .source-option small,
+  .file-drop small,
+  .batch-item__meta,
+  .preview-table th,
+  .review-card__meta,
+  .result-card__meta,
+  .expense-item__meta,
+  .expense-item__payer,
+  .expense-item__date,
+  .expense-item__split,
+  .income-item__meta,
+  .shopping-item__meta,
+  .shopping-item__note,
+  .trip-card__meta,
+  .trip-card__dates,
+  .trip-card__destination,
+  .todo-page__hint,
+  .list-card__count,
+  .store-group__count,
+  .transaction-item__time,
+  .history-item__meta,
+  .purchase-item__meta,
+  .purchase-item__date {
+    color: var(--pd-brown) !important;
+  }
+
+  .filters__search,
+  .filters__preset-btn,
+  .filters__chip,
+  .filters__field input,
+  .filters__field select,
+  .edit-form__field input,
+  .edit-form__field select,
+  .edit-form__field textarea,
+  .form-field__input,
+  .form-field__textarea,
+  .expense-add__amount-input,
+  .price-input__field,
+  .stock-input__input,
+  .settings__input,
+  .base-input,
+  .base-input__field,
+  input,
+  textarea,
+  select {
+    background: rgba(16, 9, 31, 0.72) !important;
+    border-color: rgba(204, 179, 255, 0.22) !important;
+    color: var(--pd-title) !important;
+  }
+
+  .filters__search input,
+  .base-input__field,
+  .settings__input,
+  input,
+  textarea,
+  select {
+    caret-color: #E7D8FF;
+  }
+
+  .filters__search input::placeholder,
+  .base-input__field::placeholder,
+  .settings__input::placeholder,
+  input::placeholder,
+  textarea::placeholder {
+    color: rgba(205, 189, 232, 0.5) !important;
+  }
+
+  .filters__chip,
+  .expense-item__badge,
+  .product-card__badge,
+  .settings__theme-status,
+  .category-tip,
+  .todo-item__tag,
+  .trip-card__status,
+  .list-card__badge {
+    background: rgba(177, 122, 255, 0.16) !important;
+    border-color: rgba(204, 179, 255, 0.18) !important;
+    color: #E7D8FF !important;
+  }
+
+  .filters__preset-btn:hover,
+  .filters__chip-remove:hover,
+  .base-button--ghost:hover:not(:disabled),
+  .expense-item__menu-btn:hover,
+  .product-card__action:hover,
+  .todo-item__actions button:hover,
+  .shopping-item__delete:hover {
+    background: rgba(177, 122, 255, 0.22) !important;
+    color: #fff !important;
+  }
+
+  .expense-item__menu,
+  .app-header__dropdown,
+  .base-modal,
+  .modal-host__modal,
+  .purchase-modal,
+  .use-modal,
+  .expense-modal,
+  .split-modal,
+  .edit-modal {
+    background: rgba(28, 18, 51, 0.96) !important;
+    border: 1px solid rgba(204, 179, 255, 0.18) !important;
+    color: var(--pd-title) !important;
+    box-shadow: 0 28px 78px rgba(0, 0, 0, 0.42) !important;
+  }
+
+  .expense-item__menu button,
+  .app-header__dropdown-item,
+  .base-modal__body,
+  .purchase-modal__info,
+  .use-modal__info,
+  .edit-modal__body {
+    color: var(--pd-title) !important;
+  }
+
+  .progress-bar,
+  .shopping-detail__progress,
+  .category-item__progress,
+  .category-detail__progress,
+  .budget-overview__progress,
+  .settings__progress-bar,
+  .list-card__progress {
+    background: rgba(16, 9, 31, 0.62) !important;
+  }
+
+  .column__header,
+  .history-group__header,
+  .expense-group__header,
+  .transaction-group__header,
+  .store-group__header,
+  .list-card__header,
+  .todo-list-card__header,
+  .filters__header {
+    background: rgba(16, 9, 31, 0.2) !important;
+    border-color: rgba(204, 179, 255, 0.14) !important;
+    color: var(--pd-title) !important;
+  }
+
+  .column__header--pending,
+  .column__header--in-progress,
+  .column__header--completed {
+    background: rgba(255, 255, 255, 0.82) !important;
+    color: #4A3E58 !important;
+  }
+
+  .overview-card__icon--income,
+  .stat-card__icon--earn,
+  .stat-card__icon--earned,
+  .summary-card__icon--income {
+    background: rgba(159, 232, 143, 0.16) !important;
+    color: #9FE88F !important;
+  }
+
+  .overview-card__icon--expense,
+  .stat-card__icon--spend,
+  .stat-card__icon--spent {
+    background: rgba(255, 127, 168, 0.16) !important;
+    color: #FF7FA8 !important;
+  }
+
+  .overview-card__icon--balance,
+  .stat-card__icon--balance,
+  .summary-card__icon--balance,
+  .summary-card__icon--reserve {
+    background: rgba(145, 216, 255, 0.14) !important;
+    color: #91D8FF !important;
+  }
+}
+
+// Purple Dream dark final readability pass — fix old-theme remnants found in live page audit.
+.dark-mode.theme-purple-dream {
+  .dashboard__action-name,
+  .dashboard__stat-label,
+  .dashboard__member-name {
+    color: #E7D8FF !important;
+    text-shadow: none !important;
+  }
+
+  .expense-list__overview-card .overview-stat {
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .overview-stat__sub,
+  .overview-stat__sub span,
+  .dashboard__points-label,
+  .chore-card__meta,
+  .chore-card__meta span {
+    color: rgba(231, 216, 255, 0.72) !important;
+  }
+
+  .column__header--pending,
+  .column__header--in-progress,
+  .column__header--completed {
+    background: linear-gradient(135deg, rgba(177, 122, 255, 0.24), rgba(91, 216, 255, 0.12)) !important;
+    border-color: rgba(204, 179, 255, 0.24) !important;
+    color: #F7F1FF !important;
+  }
+
+  .chore-board__stats {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 18px !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .stat-card {
+    background:
+      linear-gradient(145deg, rgba(61, 43, 96, 0.78), rgba(36, 24, 67, 0.74)),
+      radial-gradient(circle at 86% 12%, rgba(227, 109, 255, 0.16), transparent 30%) !important;
+    border: 1px solid rgba(204, 179, 255, 0.22) !important;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.09) !important;
+  }
+
+  .stat-card__icon,
+  .stat-card__icon--points,
+  .stat-card__icon--weekly,
+  .stat-card__icon--earned {
+    background:
+      radial-gradient(circle at 28% 20%, rgba(255, 255, 255, 0.22), transparent 0 16px),
+      linear-gradient(145deg, rgba(177, 122, 255, 0.28), rgba(112, 74, 222, 0.18)) !important;
+    border: 1px solid rgba(221, 202, 255, 0.2) !important;
+    color: #E7D8FF !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+  }
+
+  .stat-card__icon--points svg {
+    color: #FF9DE2 !important;
+    stroke: #FF9DE2 !important;
+  }
+
+  .stat-card__icon--weekly svg {
+    color: #D9C2FF !important;
+    stroke: #D9C2FF !important;
+  }
+
+  .stat-card__icon--earned svg {
+    color: #B7F2D2 !important;
+    stroke: #B7F2D2 !important;
+  }
+
+  .stat-card__value {
+    color: #F7F1FF !important;
+  }
+
+  .stat-card__label {
+    color: rgba(231, 216, 255, 0.68) !important;
+  }
+
+  .chore-board__columns .column {
+    background: rgba(31, 21, 54, 0.52) !important;
+    border: 1px solid rgba(204, 179, 255, 0.14) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  }
+
+  .trip-list__tabs {
+    background: rgba(31, 21, 54, 0.74) !important;
+    border: 1px solid rgba(204, 179, 255, 0.18) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  }
+
+  .trip-list__tabs .tab {
+    color: rgba(231, 216, 255, 0.72) !important;
+    background: transparent !important;
+  }
+
+  .trip-list__tabs .tab:hover,
+  .trip-list__tabs .tab--active {
+    color: #FFFFFF !important;
+    background: linear-gradient(135deg, rgba(177, 122, 255, 0.26), rgba(255, 122, 214, 0.16)) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+  }
+
+  .trip-list__tabs .tab__badge {
+    min-width: 22px;
+    height: 22px;
+    padding: 0 7px;
+    background: linear-gradient(135deg, rgba(177, 122, 255, 0.95), rgba(240, 109, 255, 0.9)) !important;
+    border: 1px solid rgba(231, 216, 255, 0.32) !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 8px 18px rgba(177, 122, 255, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+  }
+
+  .trip-list .empty-state__image {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+  }
+
+  .trip-list .empty-state__mascot {
+    opacity: 0.92 !important;
+    filter: drop-shadow(0 18px 34px rgba(177, 122, 255, 0.2));
+  }
+
+  .trip-list .empty-state__mascot :is(svg) {
+    background: transparent !important;
+  }
+
+  .trip-list__empty .base-button--primary,
+  .empty-state .base-button--primary,
+  .empty-state__action {
+    background: linear-gradient(135deg, #A86CFF, #F06DFF) !important;
+    color: #FFFFFF !important;
+    border-color: transparent !important;
+  }
+
+  .todo-item,
+  .todo-item--completed {
+    background: rgba(31, 21, 54, 0.78) !important;
+    border-color: rgba(204, 179, 255, 0.18) !important;
+    color: var(--pd-title) !important;
+    opacity: 1 !important;
+  }
+
+  .todo-item:hover {
+    border-color: rgba(210, 152, 255, 0.44) !important;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.18) !important;
+  }
+
+  .todo-item__desc,
+  .meta-chip,
+  .todo-list__more,
+  .form-header__meta {
+    color: rgba(231, 216, 255, 0.68) !important;
+  }
+
+  .meta-chip {
+    background: rgba(177, 122, 255, 0.14) !important;
+    border: 1px solid rgba(204, 179, 255, 0.14) !important;
+  }
+
+  .todo-list-card {
+    overflow: hidden !important;
+  }
+
+  .todo-page__hint {
+    background: rgba(177, 122, 255, 0.14) !important;
+    border: 1px solid rgba(204, 179, 255, 0.16) !important;
+    color: rgba(231, 216, 255, 0.78) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  }
+
+  .todo-page__grid > .base-card {
+    overflow: hidden !important;
+    background:
+      linear-gradient(145deg, rgba(43, 30, 74, 0.82), rgba(31, 21, 54, 0.78)),
+      radial-gradient(circle at 86% 10%, rgba(227, 109, 255, 0.12), transparent 34%) !important;
+    border: 1px solid rgba(204, 179, 255, 0.18) !important;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+  }
+
+  .form-header {
+    gap: 14px !important;
+  }
+
+  .form-header__title {
+    color: #F7F1FF !important;
+  }
+
+  .form-header__meta,
+  .form-label {
+    color: rgba(231, 216, 255, 0.7) !important;
+  }
+
+  .form-select,
+  .form-textarea,
+  .date-input,
+  .form-date-input {
+    background: rgba(16, 9, 31, 0.72) !important;
+    border-color: rgba(204, 179, 255, 0.22) !important;
+    color: #F7F1FF !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+  }
+
+  .form-select,
+  .form-textarea,
+  .date-input {
+    border-radius: 14px !important;
+  }
+
+  .form-select:focus,
+  .form-textarea:focus,
+  .date-input:focus-within {
+    border-color: rgba(210, 152, 255, 0.54) !important;
+    box-shadow: 0 0 0 3px rgba(177, 122, 255, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  }
+
+  .form-textarea::placeholder,
+  .form-date-input::placeholder,
+  .todo-filter__date::placeholder {
+    color: rgba(205, 189, 232, 0.5) !important;
+  }
+
+  .date-input {
+    gap: 8px !important;
+    padding: 0 12px !important;
+  }
+
+  .date-input > svg {
+    flex: 0 0 auto;
+    padding: 0 !important;
+    background: transparent !important;
+    color: rgba(231, 216, 255, 0.74) !important;
+    stroke: rgba(231, 216, 255, 0.74) !important;
+    box-shadow: none !important;
+  }
+
+  .form-date-input {
+    min-width: 0;
+    border: 0 !important;
+    box-shadow: none !important;
+    color-scheme: dark;
+  }
+
+  .todo-list-card__header {
+    gap: 14px !important;
+    margin-bottom: 16px !important;
+  }
+
+  .todo-list-card__title {
+    min-width: 0;
+    color: #F7F1FF !important;
+  }
+
+  .todo-list-card__badge,
+  .todo-list-card__badge--muted {
+    flex: 0 0 auto;
+    min-width: 34px;
+    background: rgba(177, 122, 255, 0.2) !important;
+    border: 1px solid rgba(204, 179, 255, 0.2) !important;
+    color: #E7D8FF !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+  }
+
+  .todo-list-card__filters {
+    margin: 0 0 16px !important;
+    padding: 14px !important;
+    overflow: hidden !important;
+    background: rgba(46, 31, 79, 0.74) !important;
+    border: 1px solid rgba(204, 179, 255, 0.16) !important;
+    border-radius: 18px !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  }
+
+  .todo-filter {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center !important;
+    gap: 10px !important;
+    min-width: 0;
+  }
+
+  .todo-filter__label {
+    grid-column: 1 / -1;
+    color: rgba(231, 216, 255, 0.72) !important;
+    line-height: 1.2;
+  }
+
+  .todo-filter__date {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    color-scheme: dark;
+  }
+
+  .todo-filter__sep {
+    color: rgba(231, 216, 255, 0.46) !important;
+  }
+
+  .todo-filter .base-button {
+    justify-self: start;
+    min-height: 34px;
+  }
+}
+
+// Keep the header light/dark toggle visually stable while themes are swapped.
+.theme-purple-dream .app-header__theme-toggle {
+  background: rgba(255, 255, 255, 0.62) !important;
+  color: #7D4CE8 !important;
+  border: 1px solid rgba(178, 142, 255, 0.24) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72) !important;
+}
+
+.theme-purple-dream .app-header__theme-toggle:hover {
+  background: var(--pd-active) !important;
+  color: #FFFFFF !important;
+}
+
+.dark-mode.theme-purple-dream .app-header__theme-toggle {
+  background: rgba(177, 122, 255, 0.16) !important;
+  color: #E7D8FF !important;
+  border-color: rgba(204, 179, 255, 0.22) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+}
+
+.dark-mode.theme-purple-dream .app-header__theme-toggle:hover {
+  background: var(--pd-active) !important;
+  color: #FFFFFF !important;
+}
+
+// Theme preview cards must be consistent regardless of the currently active theme.
+.settings__theme-preview--purple-dream {
+  background: #f6edff url('/assets/themes/purple-dream-theme-preview.svg') center / cover no-repeat !important;
+}
+
+.settings__theme-preview--purple-dream img {
+  opacity: 0 !important;
+}
+
+// Purple Dream AI Agent skin — panel, chat bubbles, action cards, and controls.
+.theme-purple-dream {
+  .ai-ball,
+  .ai-agent-floating-ball {
+    background:
+      radial-gradient(circle at 34% 22%, rgba(255, 255, 255, 0.78), transparent 28%),
+      linear-gradient(135deg, #7B5CFF 0%, #B06DFF 52%, #F06DFF 100%) !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 18px 42px rgba(142, 104, 255, 0.34), 0 0 24px rgba(240, 109, 255, 0.24) !important;
+  }
+
+  .ai-ball--open,
+  .ai-agent-floating-ball:hover {
+    background:
+      radial-gradient(circle at 28% 20%, rgba(255, 255, 255, 0.84), transparent 30%),
+      linear-gradient(135deg, #6F49FF 0%, #A86CFF 48%, #E36DFF 100%) !important;
+  }
+
+  .ai-ball__badge {
+    background: linear-gradient(135deg, #FF7FA8, #F06DFF) !important;
+    border-color: rgba(255, 255, 255, 0.88) !important;
+  }
+
+  .ai-floating-panel {
+    border: 1px solid rgba(168, 108, 255, 0.24) !important;
+    box-shadow: 0 28px 78px rgba(102, 72, 154, 0.24), 0 0 34px rgba(227, 109, 255, 0.14) !important;
+  }
+
+  .ai-panel {
+    background:
+      radial-gradient(circle at 18% 8%, rgba(255, 255, 255, 0.92), transparent 30%),
+      radial-gradient(circle at 88% 16%, rgba(227, 109, 255, 0.16), transparent 34%),
+      linear-gradient(180deg, rgba(253, 248, 255, 0.98), rgba(246, 237, 255, 0.96)) !important;
+    color: var(--pd-title) !important;
+  }
+
+  .ai-panel__header {
+    background:
+      radial-gradient(circle at 16% 10%, rgba(255, 255, 255, 0.34), transparent 32%),
+      linear-gradient(135deg, #7B5CFF, #B06DFF 54%, #F06DFF) !important;
+    color: #FFFFFF !important;
+    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.22), 0 14px 30px rgba(142, 104, 255, 0.2) !important;
+  }
+
+  .ai-panel__avatar,
+  .ai-panel__bubble-avatar {
+    background: rgba(255, 255, 255, 0.26) !important;
+    color: #FFFFFF !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34) !important;
+  }
+
+  .ai-panel__bubble-avatar {
+    background: linear-gradient(135deg, rgba(168, 108, 255, 0.18), rgba(240, 109, 255, 0.14)) !important;
+    color: #7B5CFF !important;
+    border: 1px solid rgba(168, 108, 255, 0.18) !important;
+  }
+
+  .ai-panel__bubble-avatar--user {
+    background: var(--pd-active) !important;
+    color: #FFFFFF !important;
+    border-color: transparent !important;
+  }
+
+  .ai-panel__icon-btn,
+  .ai-panel__guide-close {
+    background: rgba(255, 255, 255, 0.22) !important;
+    color: #FFFFFF !important;
+    border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  }
+
+  .ai-panel__icon-btn:hover,
+  .ai-panel__guide-close:hover {
+    background: rgba(255, 255, 255, 0.34) !important;
+  }
+
+  .ai-panel__welcome {
+    color: var(--pd-brown) !important;
+  }
+
+  .ai-panel__bubble--assistant,
+  .ai-panel__typing {
+    background: rgba(255, 251, 255, 0.92) !important;
+    color: var(--pd-title) !important;
+    border: 1px solid rgba(168, 108, 255, 0.14) !important;
+    box-shadow: 0 12px 28px rgba(120, 86, 172, 0.12) !important;
+  }
+
+  .ai-panel__bubble--user {
+    background: var(--pd-active) !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 12px 28px rgba(142, 104, 255, 0.24) !important;
+  }
+
+  .ai-panel__typing span {
+    background: #A86CFF !important;
+  }
+
+  .ai-panel__guide-backdrop {
+    background: rgba(64, 39, 102, 0.24) !important;
+  }
+
+  .ai-panel__guide-card,
+  .ai-panel__confirm-card {
+    background: rgba(255, 251, 255, 0.96) !important;
+    color: var(--pd-title) !important;
+    border: 1px solid rgba(168, 108, 255, 0.2) !important;
+    box-shadow: 0 24px 64px rgba(120, 86, 172, 0.22) !important;
+  }
+
+  .ai-panel__guide-header,
+  .ai-panel__confirm-card-header {
+    background:
+      radial-gradient(circle at 92% 0%, rgba(240, 109, 255, 0.2), transparent 34%),
+      linear-gradient(135deg, rgba(168, 108, 255, 0.18), rgba(91, 216, 255, 0.1)) !important;
+    color: #6F49FF !important;
+  }
+
+  .ai-panel__guide-kicker,
+  .ai-panel__guide-icon,
+  .ai-panel__confirm-value--amount,
+  .ai-panel__confirm-input--amount,
+  .ai-panel__mini-btn {
+    color: #7B5CFF !important;
+  }
+
+  .ai-panel__guide-step h4,
+  .ai-panel__guide-card h3,
+  .ai-panel__confirm-summary,
+  .ai-panel__confirm-value,
+  .ai-panel__confirm-check,
+  .ai-panel__expense-item-header {
+    color: var(--pd-title) !important;
+  }
+
+  .ai-panel__guide-step p,
+  .ai-panel__guide-examples-title,
+  .ai-panel__confirm-label,
+  .ai-panel__confirm-splits ul,
+  .ai-panel__batch-toolbar,
+  .ai-panel__guide-footer p {
+    color: var(--pd-brown) !important;
+  }
+
+  .ai-panel__guide-icon,
+  .ai-panel__guide-examples,
+  .ai-panel__confirm-summary,
+  .ai-panel__expense-item,
+  .ai-panel__mini-btn {
+    background: rgba(168, 108, 255, 0.1) !important;
+    border-color: rgba(168, 108, 255, 0.16) !important;
+  }
+
+  .ai-panel__guide-example,
+  .ai-panel__confirm-input,
+  .ai-panel__input {
+    background: rgba(255, 251, 255, 0.92) !important;
+    border-color: rgba(168, 108, 255, 0.24) !important;
+    color: var(--pd-title) !important;
+  }
+
+  .ai-panel__guide-example:hover,
+  .ai-panel__confirm-input:focus,
+  .ai-panel__input:focus {
+    border-color: rgba(124, 77, 255, 0.56) !important;
+    box-shadow: 0 0 0 3px rgba(168, 108, 255, 0.14) !important;
+  }
+
+  .ai-panel__input::placeholder,
+  .ai-panel__confirm-input::placeholder {
+    color: rgba(102, 79, 126, 0.5) !important;
+  }
+
+  .ai-panel__input-area,
+  .ai-panel__confirm-card-actions,
+  .ai-panel__guide-footer {
+    background: rgba(250, 243, 255, 0.9) !important;
+    border-color: rgba(168, 108, 255, 0.14) !important;
+    backdrop-filter: blur(16px) saturate(1.08) !important;
+    -webkit-backdrop-filter: blur(16px) saturate(1.08) !important;
+  }
+
+  .ai-panel__send,
+  .ai-panel__btn--confirm,
+  .ai-panel__guide-primary {
+    background: var(--pd-active) !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 14px 32px rgba(142, 104, 255, 0.26) !important;
+  }
+
+  .ai-panel__send:hover:not(:disabled),
+  .ai-panel__btn--confirm:hover:not(:disabled),
+  .ai-panel__guide-primary:hover {
+    background: linear-gradient(135deg, #6F49FF, #C764FF) !important;
+  }
+
+  .ai-panel__btn--cancel {
+    background: rgba(255, 127, 168, 0.12) !important;
+    color: #D83F75 !important;
+  }
+
+  .ai-panel__btn--cancel:hover:not(:disabled) {
+    background: rgba(255, 127, 168, 0.2) !important;
+  }
+
+  .ai-panel__mini-btn--danger,
+  .ai-panel__confirm-danger-banner,
+  .ai-panel__error {
+    background: rgba(255, 127, 168, 0.12) !important;
+    border-color: rgba(255, 127, 168, 0.24) !important;
+    color: #D83F75 !important;
+  }
+}
+
+.dark-mode.theme-purple-dream {
+  .ai-floating-panel {
+    border-color: rgba(204, 179, 255, 0.2) !important;
+    box-shadow: 0 28px 82px rgba(0, 0, 0, 0.42), 0 0 34px rgba(227, 109, 255, 0.16) !important;
+  }
+
+  .ai-panel {
+    background:
+      radial-gradient(circle at 18% 8%, rgba(177, 122, 255, 0.2), transparent 32%),
+      radial-gradient(circle at 92% 16%, rgba(91, 216, 255, 0.14), transparent 30%),
+      linear-gradient(180deg, rgba(24, 15, 44, 0.98), rgba(16, 9, 31, 0.98)) !important;
+    color: var(--pd-title) !important;
+  }
+
+  .ai-panel__header {
+    background:
+      radial-gradient(circle at 16% 0%, rgba(255, 255, 255, 0.2), transparent 32%),
+      linear-gradient(135deg, rgba(111, 73, 255, 0.95), rgba(168, 108, 255, 0.92) 54%, rgba(227, 109, 255, 0.9)) !important;
+  }
+
+  .ai-panel__bubble--assistant,
+  .ai-panel__typing,
+  .ai-panel__guide-card,
+  .ai-panel__confirm-card {
+    background: rgba(31, 21, 54, 0.92) !important;
+    border-color: rgba(204, 179, 255, 0.18) !important;
+    color: var(--pd-title) !important;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.24) !important;
+  }
+
+  .ai-panel__guide-header,
+  .ai-panel__confirm-card-header,
+  .ai-panel__guide-examples,
+  .ai-panel__confirm-summary,
+  .ai-panel__expense-item,
+  .ai-panel__mini-btn {
+    background: rgba(177, 122, 255, 0.14) !important;
+    border-color: rgba(204, 179, 255, 0.16) !important;
+  }
+
+  .ai-panel__guide-example,
+  .ai-panel__confirm-input,
+  .ai-panel__input {
+    background: rgba(16, 9, 31, 0.72) !important;
+    border-color: rgba(204, 179, 255, 0.22) !important;
+    color: var(--pd-title) !important;
+  }
+
+  .ai-panel__input-area,
+  .ai-panel__confirm-card-actions,
+  .ai-panel__guide-footer {
+    background: rgba(20, 12, 38, 0.92) !important;
+    border-color: rgba(204, 179, 255, 0.16) !important;
+  }
+
+  .ai-panel__guide-step p,
+  .ai-panel__guide-examples-title,
+  .ai-panel__confirm-label,
+  .ai-panel__confirm-splits ul,
+  .ai-panel__batch-toolbar,
+  .ai-panel__guide-footer p,
+  .ai-panel__welcome {
+    color: rgba(231, 216, 255, 0.7) !important;
+  }
+}
+
+// Purple Dream rounded-surface clipping pass.
+// Keep decorative gradients and header strips inside the same rounded silhouette as their cards.
+.theme-purple-dream {
+  .base-card,
+  .settings__section,
+  .settings__profile,
+  .settings__theme-card,
+  .product-card,
+  .shop-browse__balance,
+  .dashboard__welcome,
+  .dashboard__quick-actions .base-card,
+  .dashboard__overview-cards .base-card,
+  .dashboard__section > .base-card,
+  .expense-list__overview-card,
+  .overview-card,
+  .stat-card,
+  .summary-card,
+  .list-card,
+  .trip-card,
+  .todo-list-card,
+  .store-group,
+  .transaction-item,
+  .history-item,
+  .income-item,
+  .expense-item,
+  .purchase-item,
+  .shopping-item,
+  .admin-tools__panel,
+  .admin-tools__section,
+  .ai-panel,
+  .ai-panel__guide-card,
+  .ai-panel__confirm-card,
+  .ai-panel__memory-card,
+  .ai-panel__context-card,
+  .category-item,
+  .category-picker__group,
+  .settlement__item,
+  .budget-overview,
+  .category-detail,
+  .expense-list__filters,
+  .filters,
+  .expenses-toolbar,
+  .expense-stats__filters,
+  .expense-stats__overview,
+  .income-page__summary,
+  .income-page__trend,
+  .shop-owned__tabs,
+  .transactions__stats,
+  .shopping-detail__stores,
+  .trip-stats__overview,
+  .trip-stats__details,
+  .todo-list-card__filters,
+  .admin-tools__headline,
+  .edit-form,
+  .chore-create__form,
+  .chore-edit__form,
+  .shop-create__form,
+  .shop-edit__form,
+  .trip-create__form,
+  .expense-add__amount-section,
+  .expense-add__field,
+  .expense-add__balance,
+  .expense-add__balance-warning,
+  .chore-history__stats,
+  .chore-history__filter,
+  .import-panel,
+  .import-step,
+  .source-option,
+  .file-drop,
+  .batch-item,
+  .preview-table,
+  .review-card,
+  .result-card {
+    overflow: hidden !important;
+    isolation: isolate;
+  }
+
+  .chore-card {
+    overflow: visible !important;
+  }
+
+  .base-card::before,
+  .settings__section::before,
+  .settings__profile::before,
+  .settings__theme-card::before,
+  .product-card::before,
+  .chore-card::before {
+    border-radius: inherit !important;
+    inset: 0 !important;
+    pointer-events: none;
+  }
+
+  .settings__section-header,
+  .filters__header,
+  .column__header,
+  .history-group__header,
+  .expense-group__header,
+  .transaction-group__header,
+  .store-group__header,
+  .list-card__header,
+  .todo-list-card__header,
+  .ai-panel__header,
+  .ai-panel__guide-header,
+  .ai-panel__confirm-card-header {
+    border-top-left-radius: inherit !important;
+    border-top-right-radius: inherit !important;
+    overflow: hidden !important;
+  }
+}
+
+// Purple Dream expense filters: keep the original control layout while skinning the surface.
+.theme-purple-dream .expense-list__filters {
+  .base-card__body {
+    padding: 24px !important;
+  }
+
+  .filters {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 18px !important;
+    min-width: 0;
+    overflow: visible !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .filters__header {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 16px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+  }
+
+  .filters__title {
+    flex: 0 0 auto;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    white-space: nowrap;
+  }
+
+  .filters__search {
+    flex: 0 1 420px;
+    width: min(420px, 100%);
+    min-width: 260px;
+    height: 44px;
+    box-sizing: border-box;
+  }
+
+  .filters__search input {
+    min-width: 0;
+  }
+
+  .filters__presets,
+  .filters__chips {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 8px !important;
+    margin: 0 !important;
+  }
+
+  .filters__preset-btn,
+  .filters__chip {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-height: 32px;
+    box-sizing: border-box;
+    white-space: nowrap;
+  }
+
+  .filters__chip {
+    gap: 6px !important;
+    padding: 0 10px 0 12px !important;
+    border-radius: 999px !important;
+  }
+
+  .filters__chip-remove {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 18px;
+    height: 18px;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 999px !important;
+    background: transparent !important;
+    color: inherit !important;
+  }
+
+  .filters__preset-btn {
+    padding: 0 12px !important;
+    border-radius: 999px !important;
+    border: 1px solid rgba(204, 179, 255, 0.22) !important;
+    font-size: 13px;
+    line-height: 1;
+  }
+
+  .filters__controls {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: flex-end !important;
+    gap: 16px !important;
+  }
+
+  .filters__field {
+    flex: 1 1 150px;
+    min-width: 150px;
+    max-width: 240px;
+    gap: 8px !important;
+  }
+
+  .filters__field input,
+  .filters__field select {
+    width: 100%;
+    height: 44px;
+    box-sizing: border-box;
+  }
+
+  .filters__actions {
+    display: flex !important;
+    align-items: flex-end !important;
+    justify-content: flex-end !important;
+    margin-left: auto !important;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 768px) {
+  .theme-purple-dream .expense-list__filters {
+    .filters__header {
+      align-items: stretch !important;
+      flex-direction: column !important;
+    }
+
+    .filters__search {
+      flex-basis: auto;
+      min-width: 0;
+      width: 100%;
+    }
+
+    .filters__field,
+    .filters__actions {
+      max-width: none;
+      width: 100%;
+    }
+  }
+}
+
+// Theme-agnostic UI consistency layer.
+// These rules keep repeated controls structurally correct across classic/purple and light/dark modes.
+:root {
+  --ui-surface-bg: var(--color-card);
+  --ui-surface-border: var(--color-border);
+  --ui-control-bg: #FFFFFF;
+  --ui-control-border: rgba(93, 64, 55, 0.16);
+  --ui-control-text: var(--color-text-primary);
+  --ui-control-muted: var(--color-text-secondary);
+  --ui-control-focus: rgba(255, 138, 128, 0.18);
+  --ui-badge-bg: rgba(255, 138, 128, 0.14);
+  --ui-badge-text: var(--color-primary);
+  --ui-filter-bg: rgba(255, 255, 255, 0.42);
+  --ui-filter-border: rgba(93, 64, 55, 0.1);
+}
+
+.dark-mode {
+  --ui-surface-bg: var(--color-card);
+  --ui-surface-border: var(--color-border);
+  --ui-control-bg: rgba(45, 45, 45, 0.9);
+  --ui-control-border: rgba(255, 255, 255, 0.12);
+  --ui-control-text: var(--color-text-primary);
+  --ui-control-muted: var(--color-text-secondary);
+  --ui-control-focus: rgba(255, 179, 171, 0.16);
+  --ui-badge-bg: rgba(255, 179, 171, 0.14);
+  --ui-badge-text: var(--color-primary-light);
+  --ui-filter-bg: rgba(255, 255, 255, 0.04);
+  --ui-filter-border: rgba(255, 255, 255, 0.1);
+}
+
+.theme-purple-dream {
+  --ui-control-bg: rgba(255, 251, 255, 0.88);
+  --ui-control-border: rgba(124, 77, 255, 0.22);
+  --ui-control-text: var(--color-text-primary);
+  --ui-control-muted: var(--color-text-secondary);
+  --ui-control-focus: rgba(155, 109, 255, 0.16);
+  --ui-badge-bg: rgba(155, 109, 255, 0.16);
+  --ui-badge-text: var(--color-primary-dark);
+  --ui-filter-bg: rgba(255, 251, 255, 0.5);
+  --ui-filter-border: rgba(124, 77, 255, 0.16);
+}
+
+.dark-mode.theme-purple-dream {
+  --ui-control-bg: rgba(16, 9, 31, 0.72);
+  --ui-control-border: rgba(204, 179, 255, 0.22);
+  --ui-control-text: #F7F1FF;
+  --ui-control-muted: rgba(231, 216, 255, 0.72);
+  --ui-control-focus: rgba(177, 122, 255, 0.16);
+  --ui-badge-bg: rgba(177, 122, 255, 0.2);
+  --ui-badge-text: #E7D8FF;
+  --ui-filter-bg: rgba(46, 31, 79, 0.74);
+  --ui-filter-border: rgba(204, 179, 255, 0.16);
+}
+
+.base-card,
+.settings__section,
+.settings__profile,
+.settings__theme-card,
+.product-card,
+.dashboard__welcome,
+.expense-list__filters,
+.expense-stats__filters,
+.todo-list-card,
+.list-card,
+.store-group,
+.trip-card,
+.stat-card,
+.overview-card,
+.summary-card,
+.admin-tools__panel,
+.admin-tools__section,
+.edit-form,
+.chore-create__form,
+.chore-edit__form,
+.shop-create__form,
+.shop-edit__form,
+.trip-create__form,
+.import-panel,
+.import-step,
+.review-card,
+.result-card {
+  background-clip: padding-box;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.chore-card {
+  overflow: visible;
+}
+
+.base-card::before,
+.settings__section::before,
+.settings__profile::before,
+.settings__theme-card::before,
+.product-card::before,
+.chore-card::before {
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.settings__section-header,
+.filters__header,
+.column__header,
+.history-group__header,
+.expense-group__header,
+.transaction-group__header,
+.store-group__header,
+.list-card__header,
+.todo-list-card__header,
+.ai-panel__header,
+.ai-panel__guide-header,
+.ai-panel__confirm-card-header {
+  border-top-left-radius: inherit;
+  border-top-right-radius: inherit;
+  background-clip: padding-box;
+  overflow: hidden;
+}
+
+.form-select,
+.form-textarea,
+.date-input,
+.form-date-input,
+.todo-filter__date,
+.filters__search,
+.filters__field input,
+.filters__field select {
+  background: var(--ui-control-bg);
+  border-color: var(--ui-control-border);
+  color: var(--ui-control-text);
+}
+
+.form-select:focus,
+.form-textarea:focus,
+.date-input:focus-within,
+.form-date-input:focus,
+.todo-filter__date:focus,
+.filters__search:focus-within,
+.filters__field input:focus,
+.filters__field select:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--ui-control-focus);
+  outline: none;
+}
+
+.date-input,
+.todo-filter__date,
+.filters__search,
+.filters__field input,
+.filters__field select {
+  box-sizing: border-box;
+}
+
+.date-input {
+  overflow: hidden;
+}
+
+.base-input,
+.date-input,
+.filters__search {
+  background-clip: padding-box;
+  overflow: hidden;
+}
+
+.base-input__field,
+.date-input .form-date-input,
+.filters__search input {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+.theme-purple-dream .base-input,
+.theme-purple-dream .date-input,
+.theme-purple-dream .filters__search {
+  border-radius: 14px !important;
+}
+
+.dark-mode.theme-purple-dream .base-input,
+.dark-mode.theme-purple-dream .date-input,
+.dark-mode.theme-purple-dream .filters__search {
+  background: rgba(42, 29, 74, 0.72) !important;
+  border-color: rgba(204, 179, 255, 0.22) !important;
+  color: #F7F1FF !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+}
+
+.dark-mode.theme-purple-dream .base-input__field,
+.dark-mode.theme-purple-dream .date-input .form-date-input,
+.dark-mode.theme-purple-dream .filters__search input {
+  color: #F7F1FF !important;
+}
+
+.theme-purple-dream .form-date-input,
+.theme-purple-dream .form-date-input::-webkit-datetime-edit,
+.theme-purple-dream .form-date-input::-webkit-datetime-edit-fields-wrapper,
+.theme-purple-dream .form-date-input::-webkit-datetime-edit-text,
+.theme-purple-dream .form-date-input::-webkit-datetime-edit-year-field,
+.theme-purple-dream .form-date-input::-webkit-datetime-edit-month-field,
+.theme-purple-dream .form-date-input::-webkit-datetime-edit-day-field {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.theme-purple-dream .form-date-input::-webkit-calendar-picker-indicator {
+  background-color: transparent !important;
+  border-radius: 999px;
+}
+
+.dark-mode.theme-purple-dream .form-date-input::-webkit-datetime-edit,
+.dark-mode.theme-purple-dream .form-date-input::-webkit-datetime-edit-fields-wrapper,
+.dark-mode.theme-purple-dream .form-date-input::-webkit-datetime-edit-text,
+.dark-mode.theme-purple-dream .form-date-input::-webkit-datetime-edit-year-field,
+.dark-mode.theme-purple-dream .form-date-input::-webkit-datetime-edit-month-field,
+.dark-mode.theme-purple-dream .form-date-input::-webkit-datetime-edit-day-field {
+  color: #F7F1FF !important;
+}
+
+.dark-mode.theme-purple-dream .form-date-input::-webkit-calendar-picker-indicator {
+  filter: invert(1) brightness(1.8) saturate(0.65);
+  opacity: 0.9;
+}
+
+.dark-mode.theme-purple-dream .form-select,
+.dark-mode.theme-purple-dream .form-textarea,
+.dark-mode.theme-purple-dream .todo-filter__date {
+  background: rgba(42, 29, 74, 0.72) !important;
+  border-color: rgba(204, 179, 255, 0.22) !important;
+  color: #F7F1FF !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+}
+
+.date-input > svg {
+  flex: 0 0 auto;
+  color: var(--ui-control-muted);
+  stroke: var(--ui-control-muted);
+}
+
+.form-date-input,
+.todo-filter__date,
+.filters__field input[type='date'] {
+  color-scheme: light;
+}
+
+.dark-mode .form-date-input,
+.dark-mode .todo-filter__date,
+.dark-mode .filters__field input[type='date'] {
+  color-scheme: dark;
+}
+
+.tab__badge,
+.todo-list-card__badge,
+.expense-item__badge,
+.product-card__badge,
+.settings__theme-status,
+.list-card__badge,
+.trip-card__status {
+  background: var(--ui-badge-bg);
+  border: 1px solid var(--ui-filter-border);
+  color: var(--ui-badge-text);
+  border-radius: 999px;
+}
+
+.todo-list-card__filters {
+  margin: 0 0 16px;
+  padding: 14px;
+  background: var(--ui-filter-bg);
+  border: 1px solid var(--ui-filter-border);
+  border-radius: 18px;
+  background-clip: padding-box;
+  overflow: hidden;
+}
+
+.todo-filter {
+  min-width: 0;
+}
+
+.todo-filter__label {
+  color: var(--ui-control-muted);
+}
+
+.empty-state__image {
+  background-clip: padding-box;
+  overflow: visible;
+}
+
+.app-header__dropdown {
+  background-clip: padding-box;
+  overflow: hidden;
+}
+
+.app-header__dropdown-header,
+.app-header__dropdown-item {
+  position: relative;
+}
+
+.app-header__dropdown-item:last-child {
+  border-bottom-left-radius: inherit;
+  border-bottom-right-radius: inherit;
+}
+
+.app-header__dropdown-item:first-of-type {
+  border-top-left-radius: inherit;
+  border-top-right-radius: inherit;
+}
+
+// Purple Dream light mode final art direction: moonlit glass, constellation texture, and stronger identity.
+.theme-purple-dream:not(.dark-mode) {
+  --theme-moonfield: url('/assets/themes/purple-dream-moonfield.svg');
+  --theme-aurora:
+    radial-gradient(circle at 78% 8%, rgba(255, 255, 255, 0.96) 0 58px, rgba(241, 216, 255, 0.58) 59px 118px, transparent 119px),
+    radial-gradient(circle at 18% 18%, rgba(188, 139, 255, 0.24), transparent 30%),
+    radial-gradient(circle at 86% 68%, rgba(143, 232, 255, 0.22), transparent 32%),
+    linear-gradient(135deg, #F3EAFF 0%, #FBF7FF 35%, #FFF0FA 68%, #ECF8FF 100%);
+  --theme-glass:
+    linear-gradient(148deg, rgba(255, 255, 255, 0.9), rgba(250, 243, 255, 0.62) 54%, rgba(244, 232, 255, 0.68));
+  --theme-glass-strong:
+    linear-gradient(148deg, rgba(255, 255, 255, 0.96), rgba(253, 247, 255, 0.82) 58%, rgba(242, 231, 255, 0.84));
+  --theme-constellation:
+    radial-gradient(circle at 18% 24%, rgba(124, 77, 255, 0.18) 0 2px, transparent 3px),
+    radial-gradient(circle at 34% 38%, rgba(255, 255, 255, 0.86) 0 2px, transparent 3px),
+    radial-gradient(circle at 54% 18%, rgba(255, 142, 216, 0.18) 0 2px, transparent 3px),
+    linear-gradient(118deg, transparent 18%, rgba(124, 77, 255, 0.13) 18.2% 18.5%, transparent 18.8% 100%),
+    linear-gradient(34deg, transparent 34%, rgba(255, 142, 216, 0.12) 34.2% 34.5%, transparent 34.8% 100%);
+  --theme-line: rgba(124, 77, 255, 0.26);
+  --theme-rim: rgba(255, 255, 255, 0.86);
+  --shadow-md: 0 20px 46px rgba(93, 58, 153, 0.14);
+  --shadow-lg: 0 32px 76px rgba(93, 58, 153, 0.2);
+
+  body,
+  .default-layout,
+  .auth-layout {
+    background:
+      var(--theme-moonfield) right top / min(58vw, 760px) auto fixed no-repeat,
+      var(--theme-aurora) !important;
+  }
+
+  body::before {
+    background:
+      linear-gradient(115deg, transparent 0 58%, rgba(255, 255, 255, 0.46) 58.2% 58.5%, transparent 58.8%),
+      radial-gradient(ellipse at 20% 8%, rgba(255, 255, 255, 0.72), transparent 26%),
+      radial-gradient(ellipse at 70% 18%, rgba(217, 194, 255, 0.36), transparent 34%) !important;
+    opacity: 0.92 !important;
+  }
+
+  body::after {
+    display: block !important;
+    background-image:
+      var(--theme-stars),
+      radial-gradient(circle at 72% 12%, rgba(255, 255, 255, 0.88) 0 3px, transparent 4px),
+      radial-gradient(circle at 25% 70%, rgba(217, 194, 255, 0.6) 0 2px, transparent 3px),
+      linear-gradient(120deg, transparent 0 64%, rgba(124, 77, 255, 0.1) 64.1% 64.4%, transparent 64.8%) !important;
+    background-size: 210px 210px, 100% 100%, 100% 100%, 100% 100% !important;
+    opacity: 0.78 !important;
+  }
+
+  #app::after {
+    content: '';
+    position: fixed;
+    right: clamp(22px, 5vw, 84px);
+    top: clamp(92px, 12vh, 148px);
+    width: clamp(92px, 12vw, 158px);
+    aspect-ratio: 1;
+    pointer-events: none;
+    z-index: -1;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 38% 34%, rgba(255, 255, 255, 0.98), rgba(249, 232, 255, 0.82) 42%, rgba(195, 150, 255, 0.24) 66%, transparent 68%);
+    box-shadow:
+      -18px 14px 0 -18px rgba(124, 77, 255, 0.42),
+      0 0 56px rgba(184, 119, 255, 0.28);
+    opacity: 0.74;
+  }
+
+  .default-layout__main::before {
+    content: '';
+    position: fixed;
+    left: calc(var(--sidebar-width, 240px) + 4vw);
+    top: 108px;
+    width: min(42vw, 540px);
+    height: min(22vw, 220px);
+    pointer-events: none;
+    z-index: -1;
+    border-radius: 999px;
+    background:
+      radial-gradient(ellipse at 20% 40%, rgba(255, 255, 255, 0.62), transparent 32%),
+      linear-gradient(120deg, rgba(177, 122, 255, 0.16), rgba(255, 142, 216, 0.1), transparent);
+    filter: blur(1px);
+    opacity: 0.72;
+    transform: rotate(-8deg);
+  }
+
+  .app-header,
+  .app-sidebar,
+  .bottom-nav {
+    background:
+      var(--theme-constellation),
+      linear-gradient(145deg, rgba(255, 255, 255, 0.72), rgba(248, 239, 255, 0.58)) !important;
+    background-size: 180px 180px, auto !important;
+    border-color: rgba(124, 77, 255, 0.22) !important;
+    box-shadow: 0 14px 42px rgba(93, 58, 153, 0.11), inset 0 1px 0 rgba(255, 255, 255, 0.88) !important;
+  }
+
+  .base-card,
+  .settings__section,
+  .settings__profile,
+  .settings__theme-card,
+  .product-card,
+  .dashboard__welcome,
+  .expense-list__filters,
+  .expense-stats__filters,
+  .todo-list-card,
+  .list-card,
+  .store-group,
+  .trip-card,
+  .stat-card,
+  .overview-card,
+  .summary-card,
+  .admin-tools__panel,
+  .admin-tools__section {
+    background:
+      var(--theme-constellation),
+      linear-gradient(150deg, rgba(255, 255, 255, 0.9), rgba(252, 246, 255, 0.64) 58%, rgba(239, 228, 255, 0.68)),
+      radial-gradient(circle at 100% 0%, rgba(255, 142, 216, 0.14), transparent 38%) !important;
+    background-size: 190px 190px, auto, auto !important;
+    border-color: rgba(124, 77, 255, 0.22) !important;
+    box-shadow:
+      0 20px 48px rgba(93, 58, 153, 0.13),
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.34) !important;
+  }
+
+  .base-card::before,
+  .settings__section::before,
+  .settings__profile::before,
+  .product-card::before,
+  .chore-card::before {
+    background:
+      linear-gradient(135deg, rgba(255, 255, 255, 0.58), transparent 30%),
+      radial-gradient(circle at 92% 8%, rgba(255, 255, 255, 0.72) 0 18px, transparent 19px),
+      radial-gradient(circle at 100% 0%, rgba(217, 194, 255, 0.26), transparent 36%) !important;
+  }
+
+  .dashboard__welcome {
+    background:
+      var(--theme-moonfield) right -120px top -120px / 420px auto no-repeat,
+      var(--theme-constellation),
+      linear-gradient(135deg, rgba(255, 255, 255, 0.78), rgba(246, 235, 255, 0.52)),
+      radial-gradient(circle at 84% 18%, rgba(255, 255, 255, 0.84) 0 46px, transparent 47px),
+      radial-gradient(circle at 20% 16%, rgba(124, 77, 255, 0.2), transparent 34%),
+      radial-gradient(circle at 76% 84%, rgba(255, 142, 216, 0.2), transparent 36%) !important;
+    background-size: 420px auto, 210px 210px, auto, auto, auto, auto !important;
+    border-color: rgba(124, 77, 255, 0.24) !important;
+  }
+
+  .dashboard__quick-actions .base-card {
+    background:
+      radial-gradient(circle at 88% 18%, rgba(255, 255, 255, 0.9) 0 18px, rgba(224, 198, 255, 0.36) 19px 30px, transparent 31px),
+      var(--theme-constellation),
+      linear-gradient(150deg, rgba(255, 255, 255, 0.92), rgba(252, 246, 255, 0.7) 58%, rgba(239, 228, 255, 0.72)) !important;
+    background-size: auto, 170px 170px, auto !important;
+  }
+
+  .dashboard__quick-actions .base-card,
+  .settings__theme-card,
+  .product-card,
+  .trip-card,
+  .todo-list-card {
+    border-radius: 26px !important;
+  }
+
+  .dashboard__action-icon,
+  .overview-card__icon,
+  .stat-card__icon,
+  .summary-card__icon,
+  .list-card__icon,
+  .empty-state__image {
+    background:
+      radial-gradient(circle at 34% 24%, rgba(255, 255, 255, 0.84), transparent 0 18px),
+      linear-gradient(145deg, rgba(124, 77, 255, 0.16), rgba(255, 142, 216, 0.13)) !important;
+    border: 1px solid rgba(124, 77, 255, 0.18) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.82), 0 10px 24px rgba(124, 77, 255, 0.12) !important;
+  }
+
+  .trip-list__tabs {
+    overflow: hidden;
+    background:
+      var(--theme-constellation),
+      linear-gradient(135deg, rgba(255, 255, 255, 0.78), rgba(250, 242, 255, 0.56)) !important;
+    background-size: 190px 190px, auto !important;
+    border: 1px solid rgba(124, 77, 255, 0.16) !important;
+    box-shadow: 0 16px 34px rgba(93, 58, 153, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.86) !important;
+  }
+
+  .trip-list__tabs .tab {
+    color: #7E678B !important;
+    background: transparent !important;
+  }
+
+  .trip-list__tabs .tab:hover,
+  .trip-list__tabs .tab--active {
+    color: #6F49FF !important;
+    background:
+      radial-gradient(circle at 88% 14%, rgba(255, 255, 255, 0.88) 0 16px, transparent 17px),
+      linear-gradient(135deg, rgba(255, 255, 255, 0.86), rgba(244, 232, 255, 0.72)) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 12px 26px rgba(124, 77, 255, 0.1) !important;
+  }
+
+  .trip-list__tabs .tab__badge {
+    background: linear-gradient(135deg, #8F63FF, #F06DFF) !important;
+    border: 1px solid rgba(255, 255, 255, 0.62) !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 8px 18px rgba(143, 99, 255, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
+  }
+
+  .trip-list .empty-state__image {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+  }
+
+  .trip-list .empty-state__mascot {
+    filter: drop-shadow(0 18px 34px rgba(124, 77, 255, 0.16));
+  }
+
+  .app-sidebar__link--active,
+  .base-button--primary,
+  .empty-state__action,
+  .settings__save-button {
+    background:
+      linear-gradient(135deg, #6F49FF 0%, #9F70FF 54%, #F06DFF 100%) !important;
+    box-shadow: 0 16px 34px rgba(111, 73, 255, 0.3), 0 0 24px rgba(240, 109, 255, 0.18) !important;
+  }
+
+  .settings__section-header,
+  .filters__header,
+  .column__header,
+  .todo-list-card__header,
+  .store-group__header,
+  .list-card__header {
+    background:
+      linear-gradient(90deg, rgba(124, 77, 255, 0.12), rgba(255, 142, 216, 0.08), transparent) !important;
+  }
+
+  .form-select,
+  .form-textarea,
+  .date-input,
+  .form-date-input,
+  .todo-filter__date,
+  .filters__search,
+  .filters__field input,
+  .filters__field select,
+  input,
+  textarea,
+  select {
+    background: rgba(255, 255, 255, 0.82) !important;
+    border-color: rgba(124, 77, 255, 0.24) !important;
+  }
+}
+
+// Purple Dream premium layer: paid-theme identity with distinct light and dark motifs.
+.theme-purple-dream:not(.dark-mode) {
+  --theme-lunar-lace: url('/assets/themes/purple-dream-lunar-lace.svg');
+
+  body,
+  .default-layout,
+  .auth-layout {
+    background:
+      var(--theme-lunar-lace) right top / min(72vw, 960px) auto fixed no-repeat,
+      var(--theme-moonfield) right top / min(58vw, 760px) auto fixed no-repeat,
+      var(--theme-aurora) !important;
+  }
+
+  body::before {
+    background:
+      var(--theme-lunar-lace) left 38px top 70px / min(48vw, 620px) auto fixed no-repeat,
+      linear-gradient(115deg, transparent 0 58%, rgba(255, 255, 255, 0.46) 58.2% 58.5%, transparent 58.8%),
+      radial-gradient(ellipse at 20% 8%, rgba(255, 255, 255, 0.72), transparent 26%),
+      radial-gradient(ellipse at 70% 18%, rgba(217, 194, 255, 0.36), transparent 34%) !important;
+    opacity: 0.9 !important;
+  }
+
+  .app-header,
+  .app-sidebar,
+  .bottom-nav {
+    background:
+      var(--theme-lunar-lace) right -360px top -230px / 620px auto no-repeat,
+      var(--theme-constellation),
+      linear-gradient(145deg, rgba(255, 255, 255, 0.76), rgba(248, 239, 255, 0.6)) !important;
+    background-size: 620px auto, 180px 180px, auto !important;
+  }
+
+  .dashboard__welcome,
+  .settings__section,
+  .expense-list__filters,
+  .todo-list-card,
+  .list-card,
+  .trip-card,
+  .store-group {
+    background:
+      var(--theme-lunar-lace) right -420px top -300px / 680px auto no-repeat,
+      var(--theme-constellation),
+      linear-gradient(150deg, rgba(255, 255, 255, 0.92), rgba(252, 246, 255, 0.66) 58%, rgba(239, 228, 255, 0.7)) !important;
+    background-size: 680px auto, 190px 190px, auto !important;
+  }
+}
+
+.dark-mode.theme-purple-dream {
+  --theme-celestial-gate: url('/assets/themes/purple-dream-celestial-gate.svg');
+
+  body,
+  .default-layout,
+  .auth-layout {
+    background:
+      var(--theme-celestial-gate) right -140px top -120px / min(78vw, 1100px) auto fixed no-repeat,
+      var(--pd-bg) !important;
+  }
+
+  body::after {
+    display: block !important;
+    inset: 0 !important;
+    z-index: -2 !important;
+    background-image:
+      var(--theme-celestial-gate),
+      radial-gradient(circle at 16% 18%, rgba(231, 216, 255, 0.42) 0 1px, transparent 2px),
+      radial-gradient(circle at 74% 62%, rgba(86, 190, 255, 0.28) 0 2px, transparent 3px),
+      linear-gradient(120deg, transparent 0 62%, rgba(86, 190, 255, 0.09) 62.1% 62.4%, transparent 62.8%) !important;
+    background-position: right -180px top -150px, 0 0, 0 0, 0 0 !important;
+    background-size: min(86vw, 1120px) auto, 180px 180px, 260px 260px, 100% 100% !important;
+    opacity: 0.82 !important;
+  }
+
+  #app::before {
+    display: block !important;
+    content: '';
+    position: fixed;
+    right: clamp(24px, 6vw, 96px);
+    top: clamp(86px, 14vh, 160px);
+    width: clamp(140px, 18vw, 260px);
+    aspect-ratio: 1;
+    pointer-events: none;
+    z-index: -1;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle, rgba(231, 216, 255, 0.12), transparent 54%),
+      conic-gradient(from 32deg, transparent, rgba(86, 190, 255, 0.18), transparent 34%, rgba(227, 109, 255, 0.18), transparent 68%);
+    filter: blur(0.2px);
+    opacity: 0.72;
+  }
+
+  .app-header,
+  .app-sidebar,
+  .bottom-nav {
+    background:
+      var(--theme-celestial-gate) right -520px top -310px / 760px auto no-repeat,
+      linear-gradient(145deg, rgba(18, 10, 35, 0.9), rgba(25, 15, 49, 0.78)) !important;
+    background-size: 760px auto, auto !important;
+  }
+
+  .base-card,
+  .settings__section,
+  .settings__profile,
+  .product-card,
+  .dashboard__welcome,
+  .expense-list__filters,
+  .todo-list-card,
+  .list-card,
+  .store-group,
+  .trip-card,
+  .stat-card,
+  .overview-card,
+  .summary-card {
+    background:
+      var(--theme-celestial-gate) right -620px top -420px / 880px auto no-repeat,
+      linear-gradient(145deg, rgba(42, 29, 74, 0.88), rgba(24, 15, 44, 0.74)) !important;
+    background-size: 880px auto, auto !important;
+  }
+}

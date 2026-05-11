@@ -140,6 +140,10 @@ class PointProductResponse(BaseModel):
     points_price: int
     stock: Optional[int] = None
     image_url: Optional[str] = None
+    category: str = "family"
+    item_type: str = "reward"
+    theme_key: Optional[str] = None
+    is_purchased: bool = False
     created_by: int
     created_by_user: Optional[UserBriefResponse] = None  # 上架者用户对象
     is_active: bool

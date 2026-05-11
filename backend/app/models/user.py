@@ -23,6 +23,7 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     avatar_url: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     ai_agent_name: Mapped[str] = mapped_column(String(50), default="糯米团子饲养员", nullable=False)
+    active_theme_key: Mapped[str] = mapped_column(String(50), default="classic", nullable=False)
     points_balance: Mapped[int] = mapped_column(Integer, default=0)
     points_spent_total: Mapped[int] = column_property(
         (

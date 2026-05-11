@@ -4,7 +4,7 @@ SQLAlchemy database models
 from app.models.user import User
 from app.models.family import Family
 from app.models.currency import Currency, ExchangeRate, ExchangeRateDaily
-from app.models.expense import ExpenseCategory, Expense, ExpenseSplit, ExpenseDiamondSpend, Income
+from app.models.expense import ExpenseCategory, Expense, ExpenseSplit, ExpenseDiamondSpend, ExpenseImportBatch, ExpenseImportRow, Income
 from app.models.shopping import Store, ShoppingList, ShoppingItem
 from app.models.chore import Chore, ChoreCompletion, PointProduct, Purchase, PointTransaction
 from app.models.trip import Trip, TripBudget, TripExpense
@@ -21,6 +21,8 @@ __all__ = [
     "Expense",
     "ExpenseSplit",
     "ExpenseDiamondSpend",
+    "ExpenseImportBatch",
+    "ExpenseImportRow",
     "Income",
     "Store",
     "ShoppingList",

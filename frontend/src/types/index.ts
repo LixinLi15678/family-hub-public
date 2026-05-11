@@ -11,6 +11,7 @@ export interface User {
   email: string
   avatar_url?: string
   ai_agent_name: string
+  active_theme_key: AppThemeKey
   family_id?: number
   role?: 'super_admin' | 'admin' | 'member'
   points_balance: number
@@ -225,6 +226,57 @@ export interface CreateIncome {
   reserve_value?: number
 }
 
+export interface ExpenseImportRow {
+  id: number
+  batch_id: number
+  row_index: number
+  status: 'pending' | 'error' | 'imported' | 'skipped'
+  expense_id?: number
+  transaction_date?: string
+  amount?: number
+  currency_code: string
+  description?: string
+  merchant?: string
+  external_id?: string
+  fingerprint?: string
+  suggested_category_id?: number
+  suggested_user_id?: number
+  duplicate_status: 'none' | 'existing' | 'in_batch'
+  duplicate_expense_id?: number
+  error_message?: string
+  raw_data?: Record<string, unknown>
+  created_at: string
+}
+
+export interface ExpenseImportBatch {
+  id: number
+  family_id: number
+  created_by: number
+  source: string
+  filename?: string
+  file_type: string
+  status: 'pending' | 'partial' | 'imported'
+  total_rows: number
+  valid_rows: number
+  duplicate_rows: number
+  error_rows: number
+  imported_rows: number
+  created_at: string
+  imported_at?: string
+  rows?: ExpenseImportRow[]
+}
+
+export interface ExpenseImportConfirmItem {
+  row_id: number
+  category_id: number
+  currency_id?: number
+  user_id?: number
+  description?: string
+  expense_date?: string
+  amount?: number
+  import_duplicate?: boolean
+}
+
 // ----------------------------------------
 // Currency Types
 // ----------------------------------------
@@ -270,8 +322,9 @@ export interface CreateChore {
   name: string
   description?: string
   points_reward: number
-  assigned_to?: number
-  due_date?: string
+  assigned_to?: number | null
+  assigned_to_multi?: number[]
+  due_date?: string | null
   recurrence?: RecurrenceType
   repeat_days?: number[]  // [0-6] 用于周重复，0=周日, 6=周六
 }
@@ -325,6 +378,10 @@ export interface CompleteTodoResponse {
 // ----------------------------------------
 // Shop / Points Types
 // ----------------------------------------
+export type ProductCategory = 'family' | 'system'
+export type ProductItemType = 'reward' | 'theme'
+export type AppThemeKey = 'classic' | 'purple-dream' | string
+
 export interface Product {
   id: number
   name: string
@@ -332,6 +389,10 @@ export interface Product {
   points_price: number
   image_url?: string
   stock?: number
+  category: ProductCategory
+  item_type: ProductItemType
+  theme_key?: AppThemeKey
+  is_purchased?: boolean
   is_active: boolean
   created_by: number
   created_by_user?: UserBriefResponse  // 嵌套的用户简略信息
@@ -345,6 +406,9 @@ export interface CreateProduct {
   points_price: number
   image_url?: string
   stock?: number
+  category?: ProductCategory
+  item_type?: ProductItemType
+  theme_key?: AppThemeKey
 }
 
 export interface Purchase {
@@ -499,6 +563,7 @@ export interface TripExpense {
   description?: string
   split_source_expense_id?: number  // 对应「仅分摊」源支出，用于均摊结算
   expense_date: string
+  date?: string  // legacy frontend alias
   created_at: string
 }
 
@@ -588,6 +653,7 @@ export interface MonthlyOverview {
   big_expense_balance?: number
   big_expense_reserved_total?: number
   big_expense_expense_total?: number
+  big_expense_balance_month?: number
   big_expense_balance_total?: number
 }
 
@@ -727,16 +793,48 @@ export interface AiExpenseProposal {
 export type AiActionType =
   | 'create_expense'
   | 'create_expenses'
+  | 'update_expense'
+  | 'delete_expense'
+  | 'settle_all_splits'
+  | 'mark_split_paid'
+  | 'create_income'
+  | 'update_income'
+  | 'delete_income'
   | 'create_todo'
+  | 'update_todo'
+  | 'delete_todo'
+  | 'complete_todo'
+  | 'create_shopping_list'
+  | 'add_shopping_item'
+  | 'check_shopping_item'
+  | 'delete_shopping_item'
+  | 'create_chore'
+  | 'update_chore'
+  | 'delete_chore'
+  | 'complete_chore'
   | 'create_product'
+  | 'update_product'
+  | 'delete_product'
   | 'purchase_product'
+  | 'use_purchase'
   | 'create_trip'
+  | 'update_trip'
+  | 'delete_trip'
   | 'create_trip_budget'
+  | 'create_trip_expense'
+  | 'split_trip_expenses'
+  | 'generate_family_invite'
+  | 'join_family'
+  | 'update_profile'
+  | 'claim_daily_login_reward'
+  | 'refresh_exchange_rates'
+  | 'remove_family_member'
+  | 'update_member_role'
 
 export interface AiActionProposal {
   type: AiActionType
   summary: string
-  payload: Record<string, unknown>
+  payload: Record<string, any>
 }
 
 export interface AiChatResponse {

@@ -12,7 +12,7 @@ import BaseInput from '@/components/common/BaseInput.vue'
 import LoadingSpinner from '@/components/common/LoadingSpinner.vue'
 import ProductImageUploader from '@/components/shop/ProductImageUploader.vue'
 import PinkDiamondIcon from '@/components/common/PinkDiamondIcon.vue'
-import type { CreateProduct, Product } from '@/types'
+import type { Product } from '@/types'
 
 const route = useRoute()
 const router = useRouter()
@@ -81,7 +81,7 @@ async function loadProduct() {
     return
   }
 
-  let product = products.value.find(p => p.id === id)
+  let product: Product | null | undefined = products.value.find(p => p.id === id)
   if (!product) {
     product = await shopStore.fetchProduct(id)
   }
@@ -103,7 +103,14 @@ async function handleSubmit() {
   
   isSubmitting.value = true
   
-  const productData: Partial<CreateProduct & { is_active: boolean }> = {
+  const productData: {
+    name: string
+    description: string
+    points_price: number
+    stock: number | null
+    image_url: string | null
+    is_active: boolean
+  } = {
     name: name.value.trim(),
     description: description.value.trim(),
     points_price: pointsPrice.value,  // 后端字段名

@@ -24,7 +24,12 @@ def upgrade() -> None:
     if "created_by" not in columns:
         op.add_column(
             "families",
-            sa.Column("created_by", sa.Integer(), sa.ForeignKey("users.id"), nullable=True),
+            sa.Column(
+                "created_by",
+                sa.Integer(),
+                sa.ForeignKey("users.id", name="fk_families_created_by_users", use_alter=True),
+                nullable=True,
+            ),
         )
 
     # Backfill each existing family creator as the earliest admin, falling back to earliest member.

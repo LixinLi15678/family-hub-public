@@ -98,7 +98,7 @@ function formatDateGroup(dateStr: string): string {
     return "昨天";
   }
 
-  return formatDate(dateStr, { format: "date" });
+  return formatDate(dateStr, { format: "short" });
 }
 </script>
 

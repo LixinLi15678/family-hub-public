@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, nextTick, watch } from 'vue'
 import { storeToRefs } from 'pinia'
-import { X, Send, Loader2, CheckCircle, XCircle, Brain, AlertCircle, HelpCircle, ShieldCheck, Sparkles, MousePointerClick } from 'lucide-vue-next'
+import { X, Send, Loader2, CheckCircle, XCircle, Brain, AlertCircle, HelpCircle, ShieldCheck, Sparkles, MousePointerClick, UserMinus, UserCog } from 'lucide-vue-next'
 import { useAiAgentStore } from '@/stores/aiAgent'
 import { useUserStore } from '@/stores/user'
 import { useExpenseStore } from '@/stores/expense'
@@ -21,18 +21,24 @@ const {
   isGuideRequired,
 } = storeToRefs(aiStore)
 
-const { user: currentUser } = storeToRefs(userStore)
-const { categories, currencies } = storeToRefs(expenseStore)
+const { user: currentUser, isAdmin, isSuperAdmin } = storeToRefs(userStore)
+const { categories, currencies, } = storeToRefs(expenseStore)
+const { familyMembers } = storeToRefs(userStore)
 const agentName = computed(() => currentUser.value?.ai_agent_name || '糯米团子饲养员')
 
 const inputText = ref('')
 const messagesEl = ref<HTMLElement | null>(null)
 
-const guideExamples = [
-  '帮我记一笔：今天午饭 18 美元，餐饮分类',
-  '这个月奶茶花了多少？按分类汇总一下',
-  '帮我创建一个待办：周六买猫粮，指派给我',
-]
+const guideExamples = computed(() => {
+  const base = [
+    '帮我记一笔：今天午饭 18 美元，餐饮分类',
+    '这个月奶茶花了多少？按分类汇总一下',
+    '帮我创建一个待办：周六买猫粮，指派给我',
+  ]
+  if (isAdmin.value) base.push('移除家庭成员 XXX')
+  if (isSuperAdmin.value) base.push('把 XXX 设为管理员')
+  return base
+})
 
 async function scrollToBottom() {
   await nextTick()
@@ -133,6 +139,8 @@ function actionTitle(type: string): string {
     update_profile: '资料修改提案',
     claim_daily_login_reward: '每日签到提案',
     refresh_exchange_rates: '刷新汇率提案',
+    remove_family_member: '⚠️ 移除家庭成员提案',
+    update_member_role: '⚠️ 成员角色变更提案',
   }
   return titles[type] ?? '操作提案'
 }
@@ -178,13 +186,16 @@ function fieldLabel(key: string): string {
     trip_name: '旅行名',
     category: '预算分类',
     budget_amount: '预算金额',
+    username: '用户名',
+    user_id: '用户ID',
+    new_role: '新角色',
   }
   return labels[key] ?? key
 }
 
 function expenseItems() {
   const expenses = pendingAction.value?.payload?.expenses
-  return Array.isArray(expenses) ? expenses as Record<string, unknown>[] : []
+  return Array.isArray(expenses) ? expenses as Record<string, any>[] : []
 }
 
 function removeExpenseItem(index: number) {
@@ -274,8 +285,8 @@ function isUserMessage(msg: AiChatMessage) {
           <section class="ai-panel__guide-step">
             <div class="ai-panel__guide-icon"><ShieldCheck :size="18" /></div>
             <div>
-              <h4>3. 它没有管理员权限</h4>
-              <p>移除成员、任免管理员、调整成员资产等高权限事项，需要你手动进入管理员页面处理。</p>
+              <h4>3. 权限随你的角色决定</h4>
+              <p>管理员可通过 AI 提案移除普通成员；超级管理员还可提案设置/取消管理员。调整钻石/经验/优惠券等财务操作仍需进入管理员页面手动处理。</p>
             </div>
           </section>
 
@@ -486,6 +497,53 @@ function isUserMessage(msg: AiChatMessage) {
                 <input v-model="expense.split_only" type="checkbox" />
                 <span>仅分摊结算（默认不勾选）</span>
               </label>
+            </div>
+          </template>
+
+          <template v-else-if="pendingAction.type === 'remove_family_member'">
+            <div class="ai-panel__confirm-danger-banner">
+              <UserMinus :size="16" />
+              <span>此操作将把该成员移出家庭，不可撤销。</span>
+            </div>
+            <div class="ai-panel__confirm-row">
+              <label class="ai-panel__confirm-label">成员</label>
+              <select v-model="pendingAction.payload.user_id" class="ai-panel__confirm-input">
+                <option :value="null">选择成员</option>
+                <option
+                  v-for="m in familyMembers.filter(m => m.user_id !== currentUser?.id)"
+                  :key="m.user_id"
+                  :value="m.user_id"
+                >
+                  {{ m.nickname || m.user?.username || m.username }}（{{ m.role === 'super_admin' ? '超管' : m.role === 'admin' ? '管理员' : '成员' }}）
+                </option>
+              </select>
+            </div>
+          </template>
+
+          <template v-else-if="pendingAction.type === 'update_member_role'">
+            <div class="ai-panel__confirm-danger-banner">
+              <UserCog :size="16" />
+              <span>将修改该成员在家庭中的角色权限。</span>
+            </div>
+            <div class="ai-panel__confirm-row">
+              <label class="ai-panel__confirm-label">成员</label>
+              <select v-model="pendingAction.payload.user_id" class="ai-panel__confirm-input">
+                <option :value="null">选择成员</option>
+                <option
+                  v-for="m in familyMembers.filter(m => m.user_id !== currentUser?.id && m.role !== 'super_admin')"
+                  :key="m.user_id"
+                  :value="m.user_id"
+                >
+                  {{ m.nickname || m.user?.username || m.username }}（{{ m.role === 'admin' ? '当前管理员' : '当前成员' }}）
+                </option>
+              </select>
+            </div>
+            <div class="ai-panel__confirm-row">
+              <label class="ai-panel__confirm-label">新角色</label>
+              <select v-model="pendingAction.payload.new_role" class="ai-panel__confirm-input">
+                <option value="admin">管理员</option>
+                <option value="member">普通成员</option>
+              </select>
             </div>
           </template>
 
@@ -1215,6 +1273,26 @@ function isUserMessage(msg: AiChatMessage) {
       color: $error;
 
       &:hover { background: rgba($error, 0.18); }
+    }
+  }
+
+  // ── Admin danger banner ───────────────────────────────────────────────────
+
+  &__confirm-danger-banner {
+    display: flex;
+    align-items: center;
+    gap: $spacing-sm;
+    padding: $spacing-sm $spacing-md;
+    background: rgba($error, 0.08);
+    border: 1px solid rgba($error, 0.2);
+    border-radius: $radius-md;
+    color: $error;
+    font-size: $font-size-small;
+    font-weight: $font-weight-medium;
+
+    .dark-mode & {
+      background: rgba($error, 0.12);
+      border-color: rgba($error, 0.3);
     }
   }
 

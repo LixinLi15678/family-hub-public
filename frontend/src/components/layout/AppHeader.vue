@@ -31,6 +31,7 @@ const { isDarkMode, isSidebarCollapsed } = storeToRefs(uiStore)
 
 const familyName = computed(() => family.value?.name || 'Family Hub')
 const userLevel = computed(() => getLevelInfo(user.value?.points_spent_total ?? 0).level)
+const themeToggleLabel = computed(() => (isDarkMode.value ? '当前为深色模式，点击切换浅色模式' : '当前为浅色模式，点击切换深色模式'))
 
 const userMenuRoot = ref<HTMLElement | null>(null)
 const isUserMenuOpen = ref(false)
@@ -131,11 +132,14 @@ watch(
       <!-- Theme Toggle -->
       <button
         type="button"
-        class="app-header__btn"
+        class="app-header__btn app-header__theme-toggle"
+        :aria-label="themeToggleLabel"
+        :aria-pressed="isDarkMode"
+        :title="themeToggleLabel"
         @click="uiStore.toggleDarkMode"
       >
-        <Moon v-if="!isDarkMode" :size="20" />
-        <Sun v-else :size="20" />
+        <Moon v-if="isDarkMode" :key="'dark-mode-icon'" :size="20" />
+        <Sun v-else :key="'light-mode-icon'" :size="20" />
       </button>
       
       <!-- User Menu -->

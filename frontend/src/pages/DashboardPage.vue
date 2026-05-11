@@ -202,8 +202,18 @@ function getMemberLevel(member: any): number {
                 {{ member.nickname || member.user.username }}
               </span>
               <LevelBadge :level="getMemberLevel(member)" size="sm" />
-              <span v-if="member.role === 'super_admin' || member.role === 'admin'" class="dashboard__member-badge">
-                {{ member.role === 'super_admin' ? '超级管理员' : '管理员' }}
+              <span
+                class="dashboard__member-badge"
+                :class="{
+                  'dashboard__member-badge--super-admin': member.role === 'super_admin',
+                  'dashboard__member-badge--admin': member.role === 'admin',
+                }"
+              >
+                {{
+                  member.role === 'super_admin' ? '超级管理员'
+                  : member.role === 'admin' ? '管理员'
+                  : '成员'
+                }}
               </span>
             </div>
             
@@ -435,13 +445,33 @@ function getMemberLevel(member: any): number {
   &__member-badge {
     font-size: $font-size-caption;
     padding: 2px $spacing-sm;
-    background: $lavender;
-    color: $text-primary;
+    background: rgba($text-light, 0.18);
+    color: $text-secondary;
     border-radius: $radius-xs;
-    
+
+    &--admin {
+      background: $lavender;
+      color: $text-primary;
+    }
+
+    &--super-admin {
+      background: rgba($primary, 0.18);
+      color: $primary-dark;
+    }
+
     .dark-mode & {
-      background: rgba($lavender, 0.2);
-      color: $dark-text;
+      background: rgba(255, 255, 255, 0.1);
+      color: $dark-text-secondary;
+
+      &--admin {
+        background: rgba($lavender, 0.2);
+        color: $dark-text;
+      }
+
+      &--super-admin {
+        background: rgba($primary, 0.2);
+        color: $primary;
+      }
     }
   }
 

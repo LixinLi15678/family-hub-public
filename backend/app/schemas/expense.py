@@ -2,7 +2,7 @@
 Expense and Income schemas
 """
 from datetime import datetime, date
-from typing import Optional, List
+from typing import Optional, List, Any
 from pydantic import BaseModel, Field
 
 
@@ -111,6 +111,80 @@ class ExpenseResponse(BaseModel):
 
 
 # Income Schemas
+# Expense Import Schemas
+class ExpenseImportRowResponse(BaseModel):
+    """Parsed import row shown in the review table before confirmation."""
+    id: int
+    batch_id: int
+    row_index: int
+    status: str
+    expense_id: Optional[int] = None
+    transaction_date: Optional[date] = None
+    amount: Optional[float] = None
+    currency_code: str = "CNY"
+    description: Optional[str] = None
+    merchant: Optional[str] = None
+    external_id: Optional[str] = None
+    fingerprint: Optional[str] = None
+    suggested_category_id: Optional[int] = None
+    suggested_user_id: Optional[int] = None
+    duplicate_status: str = "none"
+    duplicate_expense_id: Optional[int] = None
+    error_message: Optional[str] = None
+    raw_data: Optional[dict[str, Any]] = None
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class ExpenseImportBatchResponse(BaseModel):
+    """Import batch with summary and optional row previews."""
+    id: int
+    family_id: int
+    created_by: int
+    source: str
+    filename: Optional[str] = None
+    file_type: str
+    status: str
+    total_rows: int
+    valid_rows: int
+    duplicate_rows: int
+    error_rows: int
+    imported_rows: int
+    created_at: datetime
+    imported_at: Optional[datetime] = None
+    rows: Optional[List[ExpenseImportRowResponse]] = None
+
+    class Config:
+        from_attributes = True
+
+
+class ExpenseImportConfirmItem(BaseModel):
+    """A reviewed row to import, with user-overridable fields."""
+    row_id: int
+    category_id: int
+    currency_id: Optional[int] = None
+    user_id: Optional[int] = None
+    description: Optional[str] = Field(None, max_length=255)
+    expense_date: Optional[date] = None
+    amount: Optional[float] = Field(None, gt=0)
+    import_duplicate: bool = False
+
+
+class ExpenseImportConfirmRequest(BaseModel):
+    """Confirm selected rows and create real expense records."""
+    items: List[ExpenseImportConfirmItem]
+
+
+class ExpenseImportConfirmResponse(BaseModel):
+    imported_count: int
+    skipped_count: int
+    error_count: int
+    expense_ids: List[int]
+    errors: List[str]
+
+
 class IncomeCreate(BaseModel):
     """Schema for creating income"""
     amount: float = Field(..., gt=0)

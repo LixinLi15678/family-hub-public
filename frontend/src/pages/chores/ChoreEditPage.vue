@@ -99,7 +99,7 @@ async function loadChore() {
     return
   }
 
-  let chore = chores.value.find(c => c.id === id)
+  let chore: Chore | null | undefined = chores.value.find(c => c.id === id)
   if (!chore) {
     chore = await choreStore.fetchChore(id)
   }

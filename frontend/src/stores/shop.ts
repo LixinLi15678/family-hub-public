@@ -7,6 +7,12 @@ import { ref, computed } from 'vue'
 import type { Product, Purchase, PointTransaction, CreateProduct } from '@/types'
 import { shopApi } from '@/utils/api'
 
+type UpdateProductPayload = Partial<Omit<CreateProduct, 'stock' | 'image_url'> & {
+  stock: number | null
+  image_url: string | null
+  is_active: boolean
+}>
+
 export const useShopStore = defineStore('shop', () => {
   // ----------------------------------------
   // State
@@ -69,6 +75,7 @@ export const useShopStore = defineStore('shop', () => {
    */
   async function fetchProducts(params?: {
     is_active?: boolean
+    category?: 'family' | 'system'
   }): Promise<void> {
     isLoading.value = true
     error.value = null
@@ -135,7 +142,7 @@ export const useShopStore = defineStore('shop', () => {
    */
   async function updateProduct(
     productId: number,
-    data: Partial<CreateProduct & { is_active: boolean }>
+    data: UpdateProductPayload
   ): Promise<boolean> {
     try {
       const response = await shopApi.updateProduct(productId, data)
@@ -177,10 +184,13 @@ export const useShopStore = defineStore('shop', () => {
       const purchase = response.data.data || response.data
       myPurchases.value.unshift(purchase)
 
-      // Update product stock
+      // Update product stock / ownership state
       const product = products.value.find(p => p.id === productId)
-      if (product && product.stock !== undefined && product.stock !== null) {
-        product.stock -= 1
+      if (product) {
+        product.is_purchased = true
+        if (product.stock !== undefined && product.stock !== null) {
+          product.stock -= 1
+        }
       }
 
       return purchase

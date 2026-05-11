@@ -3,7 +3,7 @@ User and Authentication schemas
 """
 from datetime import datetime
 from typing import Optional
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
 
 class UserCreate(BaseModel):
@@ -26,6 +26,18 @@ class UserUpdate(BaseModel):
     username: Optional[str] = Field(None, min_length=2, max_length=50)
     avatar_url: Optional[str] = None
     ai_agent_name: Optional[str] = Field(None, min_length=1, max_length=50)
+    active_theme_key: Optional[str] = Field(None, min_length=1, max_length=50)
+
+    @field_validator("active_theme_key")
+    @classmethod
+    def validate_theme_key(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return value
+        normalized = value.strip()
+        allowed = {"classic", "purple-dream"}
+        if normalized not in allowed:
+            raise ValueError("Unsupported theme")
+        return normalized
 
 
 class UserResponse(BaseModel):
@@ -36,6 +48,7 @@ class UserResponse(BaseModel):
     family_id: Optional[int] = None
     avatar_url: Optional[str] = None
     ai_agent_name: str = "糯米团子饲养员"
+    active_theme_key: str = "classic"
     points_balance: int = 0
     points_spent_total: int = 0
     role: str = "member"

@@ -93,6 +93,7 @@ export const useUserStore = defineStore('user', () => {
         email: member?.email || '',
         avatar_url: member?.avatar_url,
         ai_agent_name: member?.ai_agent_name ?? member?.user?.ai_agent_name ?? '糯米团子饲养员',
+        active_theme_key: member?.active_theme_key ?? member?.user?.active_theme_key ?? 'classic',
         family_id: member?.family_id ?? family.value?.id,
         role: member?.role ?? member?.user?.role ?? 'member',
         points_balance: member?.points_balance ?? 0,
@@ -139,6 +140,7 @@ export const useUserStore = defineStore('user', () => {
       current.user.email = user.value.email
       current.user.avatar_url = user.value.avatar_url
       current.user.ai_agent_name = user.value.ai_agent_name
+      current.user.active_theme_key = user.value.active_theme_key
       current.user.role = user.value.role
       current.user.points_balance = user.value.points_balance
       current.user.points_spent_total = user.value.points_spent_total ?? 0
@@ -518,7 +520,7 @@ export const useUserStore = defineStore('user', () => {
   /**
    * Update current user profile
    */
-  async function updateProfile(data: Partial<{ username: string; avatar_url: string; ai_agent_name: string }>): Promise<boolean> {
+  async function updateProfile(data: Partial<{ username: string; avatar_url: string; ai_agent_name: string; active_theme_key: string }>): Promise<boolean> {
     isLoading.value = true
     error.value = null
 

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="820" viewBox="0 0 1100 820" fill="none">
+  <defs>
+    <radialGradient id="core" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(802 170) rotate(90) scale(210)">
+      <stop stop-color="#F7F0FF" stop-opacity=".36"/>
+      <stop offset=".42" stop-color="#B17AFF" stop-opacity=".22"/>
+      <stop offset=".72" stop-color="#56BEFF" stop-opacity=".12"/>
+      <stop offset="1" stop-color="#0E071E" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="arc" x1="560" y1="600" x2="1040" y2="40" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#56BEFF" stop-opacity=".04"/>
+      <stop offset=".46" stop-color="#B17AFF" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#E36DFF" stop-opacity=".09"/>
+    </linearGradient>
+    <filter id="blur" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="14"/>
+    </filter>
+  </defs>
+  <rect width="1100" height="820" fill="none"/>
+  <circle cx="802" cy="170" r="210" fill="url(#core)"/>
+  <circle cx="802" cy="170" r="132" stroke="url(#arc)" stroke-width="2"/>
+  <circle cx="802" cy="170" r="176" stroke="#B17AFF" stroke-opacity=".12" stroke-width="1.5" stroke-dasharray="18 18"/>
+  <circle cx="802" cy="170" r="88" stroke="#56BEFF" stroke-opacity=".12" stroke-width="1.5"/>
+  <path d="M128 644C310 474 408 566 560 380C698 210 778 260 996 58" stroke="url(#arc)" stroke-width="2"/>
+  <path d="M642 704C738 584 890 568 1032 430" stroke="#E36DFF" stroke-opacity=".11" stroke-width="2"/>
+  <path d="M130 130L214 206L306 172L392 258L486 220L570 288" stroke="#B17AFF" stroke-opacity=".16" stroke-width="1.5"/>
+  <g fill="#E7D8FF">
+    <circle cx="130" cy="130" r="2.5" opacity=".55"/>
+    <circle cx="214" cy="206" r="2" opacity=".45"/>
+    <circle cx="306" cy="172" r="2.5" opacity=".5"/>
+    <circle cx="392" cy="258" r="2" opacity=".45"/>
+    <circle cx="486" cy="220" r="2.5" opacity=".55"/>
+    <circle cx="570" cy="288" r="2" opacity=".45"/>
+    <circle cx="952" cy="342" r="2.5" opacity=".5"/>
+    <circle cx="862" cy="650" r="2" opacity=".4"/>
+    <circle cx="342" cy="612" r="2" opacity=".45"/>
+  </g>
+  <g filter="url(#blur)">
+    <circle cx="232" cy="596" r="54" fill="#8E68FF" fill-opacity=".18"/>
+    <circle cx="946" cy="520" r="72" fill="#56BEFF" fill-opacity=".1"/>
+    <circle cx="652" cy="188" r="42" fill="#E36DFF" fill-opacity=".12"/>
+  </g>
+</svg>

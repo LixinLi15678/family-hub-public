@@ -68,6 +68,9 @@ class PointProduct(Base):
     points_price: Mapped[int] = mapped_column(Integer, nullable=False)
     stock: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)  # NULL means unlimited
     image_url: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    category: Mapped[str] = mapped_column(String(20), default="family", nullable=False)  # family/system
+    item_type: Mapped[str] = mapped_column(String(20), default="reward", nullable=False)  # reward/theme
+    theme_key: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
     created_by: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)

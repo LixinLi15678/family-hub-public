@@ -80,6 +80,10 @@ _CONTEXT_PROMPT_TEMPLATE = """\
 """
 
 
+def _role_label(role: str) -> str:
+    return {"super_admin": "超级管理员", "admin": "管理员"}.get(role, "成员")
+
+
 def _build_system_prompt(
     today: str,
     members: list[dict],
@@ -91,12 +95,14 @@ def _build_system_prompt(
     agent_name: str = DEFAULT_AGENT_NAME,
 ) -> str:
     members_text = "\n".join(
-        f"- {m['username']}（ID: {m['id']}）" for m in members
+        f"- {m['username']}（ID: {m['id']}，角色: {_role_label(m.get('role', 'member'))}）"
+        for m in members
     ) or "（暂无家庭成员）"
 
     categories_text = "\n".join(f"- {c}" for c in categories) or "（暂无分类）"
+    current_role = current_user.get("role", "member") if current_user else "member"
     current_user_text = (
-        f"- {current_user['username']}（ID: {current_user['id']}）"
+        f"- {current_user['username']}（ID: {current_user['id']}，角色: {_role_label(current_role)}）"
         if current_user
         else "（未知，默认使用当前登录用户）"
     )
@@ -190,10 +196,10 @@ class AiAgentService:
 
     async def _load_members(self, family_id: int) -> list[dict]:
         result = await self._db.execute(
-            select(User.id, User.username)
+            select(User.id, User.username, User.role)
             .where(User.family_id == family_id)
         )
-        return [{"id": row[0], "username": row[1]} for row in result.all()]
+        return [{"id": row[0], "username": row[1], "role": row[2]} for row in result.all()]
 
     async def _load_memory_texts(self, family_id: int) -> list[str]:
         result = await self._db.execute(
@@ -348,7 +354,7 @@ class AiAgentService:
             members,
             categories,
             memory_texts,
-            current_user={"id": current_user.id, "username": current_user.username},
+            current_user={"id": current_user.id, "username": current_user.username, "role": current_user.role or "member"},
             products=products,
             trips=trips,
             agent_name=agent_name,
@@ -417,6 +423,7 @@ class AiAgentService:
             "generate_family_invite", "join_family",
             "update_profile", "claim_daily_login_reward",
             "refresh_exchange_rates",
+            "remove_family_member", "update_member_role",
         }
         if action_type in write_actions:
             proposal = self._build_action_proposal(action, today)
@@ -549,6 +556,26 @@ class AiAgentService:
                     "budget_amount": amount,
                 }
                 return AgentActionProposal(type="create_trip_budget", summary=f"添加旅行预算：{trip_name or trip_id} / {category} / {amount}", payload=payload)
+
+            if action_type == "remove_family_member":
+                user_id = action.get("user_id")
+                username = str(action.get("username") or "").strip() or None
+                if not user_id and not username:
+                    return None
+                payload = {"user_id": user_id, "username": username}
+                target = username or f"ID {user_id}"
+                return AgentActionProposal(type="remove_family_member", summary=f"移除家庭成员：{target}", payload=payload)
+
+            if action_type == "update_member_role":
+                user_id = action.get("user_id")
+                username = str(action.get("username") or "").strip() or None
+                new_role = str(action.get("new_role") or "").strip()
+                if (not user_id and not username) or new_role not in ("admin", "member"):
+                    return None
+                payload = {"user_id": user_id, "username": username, "new_role": new_role}
+                target = username or f"ID {user_id}"
+                role_label = "管理员" if new_role == "admin" else "普通成员"
+                return AgentActionProposal(type="update_member_role", summary=f"将 {target} 设为{role_label}", payload=payload)
 
             generic_write_actions = {
                 "update_expense": "编辑支出", "delete_expense": "删除支出", "settle_all_splits": "结算全部分摊", "mark_split_paid": "标记分摊已支付",
@@ -760,6 +787,8 @@ class AiAgentService:
             "update_profile": self._execute_update_profile,
             "claim_daily_login_reward": self._execute_claim_daily_login_reward,
             "refresh_exchange_rates": self._execute_refresh_exchange_rates,
+            "remove_family_member": self._execute_remove_family_member,
+            "update_member_role": self._execute_update_member_role,
         }
         handler = action_map.get(action_type)
         if handler:
@@ -1337,6 +1366,57 @@ class AiAgentService:
                 self._db.add(ExchangeRate(from_currency_id=usd_id, to_currency_id=currencies[code], rate=float(rate)))
             updated += 1
         await self._db.flush(); return None, f"已刷新 {updated} 个汇率"
+
+    async def _execute_remove_family_member(self, current_user: User, payload: dict):
+        if current_user.role not in ("admin", "super_admin"):
+            raise ValueError("权限不足：只有管理员才能移除家庭成员")
+        family_id = int(current_user.family_id)
+        user_id = payload.get("user_id")
+        username = str(payload.get("username") or "").strip() or None
+        if user_id:
+            target = await self._db.scalar(select(User).where(User.id == int(user_id), User.family_id == family_id))
+        elif username:
+            target = await self._db.scalar(select(User).where(User.username == username, User.family_id == family_id))
+        else:
+            raise ValueError("缺少 user_id 或 username")
+        if not target:
+            raise ValueError("找不到该家庭成员")
+        if target.id == current_user.id:
+            raise ValueError("不能移除自己")
+        if target.role == "super_admin":
+            raise ValueError("超级管理员不能被移除")
+        if target.role == "admin" and current_user.role != "super_admin":
+            raise ValueError("仅超级管理员可以移除管理员")
+        target.family_id = None
+        target.role = "member"
+        await self._db.flush()
+        return int(target.id), f"已将 {target.username} 移出家庭"
+
+    async def _execute_update_member_role(self, current_user: User, payload: dict):
+        if current_user.role != "super_admin":
+            raise ValueError("权限不足：只有超级管理员才能修改成员角色")
+        family_id = int(current_user.family_id)
+        user_id = payload.get("user_id")
+        username = str(payload.get("username") or "").strip() or None
+        new_role = str(payload.get("new_role") or "").strip()
+        if new_role not in ("admin", "member"):
+            raise ValueError("角色只能是 admin 或 member")
+        if user_id:
+            target = await self._db.scalar(select(User).where(User.id == int(user_id), User.family_id == family_id))
+        elif username:
+            target = await self._db.scalar(select(User).where(User.username == username, User.family_id == family_id))
+        else:
+            raise ValueError("缺少 user_id 或 username")
+        if not target:
+            raise ValueError("找不到该家庭成员")
+        if target.id == current_user.id:
+            raise ValueError("不能修改自己的角色")
+        if target.role == "super_admin":
+            raise ValueError("超级管理员角色不可更改")
+        target.role = new_role
+        await self._db.flush()
+        role_label = "管理员" if new_role == "admin" else "普通成员"
+        return int(target.id), f"已将 {target.username} 设为{role_label}"
 
     async def _recalculate_trip_total_budget(self, trip: Trip) -> None:
         total = await self._db.scalar(

@@ -2,12 +2,19 @@
 User routes
 """
 from datetime import datetime
+import io
+from pathlib import Path
 from typing import List
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+from uuid import uuid4
+
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status, Query
 from sqlalchemy import select, func, case
 from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from PIL import Image, ImageOps, UnidentifiedImageError
+
+from app.config import settings
 from app.database import get_db
 from app.models.user import User
 from app.models.chore import Purchase, PointTransaction, PointProduct
@@ -21,9 +28,10 @@ from app.services.points_service import PointsService
 router = APIRouter(prefix="/users", tags=["Users"])
 
 
-def build_product_response(product: PointProduct) -> PointProductResponse:
+def build_product_response(product: PointProduct, is_purchased: bool = False) -> PointProductResponse:
     """Build PointProductResponse with related user objects"""
     response = PointProductResponse.model_validate(product)
+    response.is_purchased = is_purchased
     
     # Add created_by_user if available
     if product.created_by_user:
@@ -36,9 +44,10 @@ def build_purchase_response(purchase: Purchase) -> PurchaseResponse:
     """Build PurchaseResponse with related product object"""
     response = PurchaseResponse.model_validate(purchase)
     
-    # Add product if available
+    # A purchase row means the current user owns this product, so nested product
+    # responses should carry the same ownership flag the shop grid relies on.
     if purchase.product:
-        response.product = build_product_response(purchase.product)
+        response.product = build_product_response(purchase.product, is_purchased=True)
     
     return response
 
@@ -85,6 +94,28 @@ async def update_current_user(
                 detail="AI Agent name cannot be empty"
             )
 
+    if "active_theme_key" in update_data and update_data["active_theme_key"] is not None:
+        theme_key = update_data["active_theme_key"].strip()
+        if theme_key != "classic":
+            result = await db.execute(
+                select(Purchase)
+                .join(PointProduct, Purchase.product_id == PointProduct.id)
+                .where(
+                    Purchase.user_id == current_user.id,
+                    PointProduct.family_id == current_user.family_id,
+                    PointProduct.category == "system",
+                    PointProduct.item_type == "theme",
+                    PointProduct.theme_key == theme_key,
+                )
+                .limit(1)
+            )
+            if result.scalar_one_or_none() is None:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="请先购买该主题再切换",
+                )
+        update_data["active_theme_key"] = theme_key
+
     for key, value in update_data.items():
         setattr(current_user, key, value)
     
@@ -96,6 +127,50 @@ async def update_current_user(
     return SuccessResponse(
         data=UserResponse.model_validate(current_user),
         message="个人信息已更新"
+    )
+
+
+@router.post("/me/avatar", response_model=SuccessResponse[UserResponse])
+async def upload_current_user_avatar(
+    file: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Upload a cropped avatar and recompress it to a safe web-friendly size."""
+    content = await file.read()
+    if not content:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Avatar file is empty")
+    if len(content) > settings.UPLOAD_MAX_BYTES:
+        raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="头像不能超过 10MB")
+
+    content_type = (file.content_type or "").lower()
+    if content_type and not content_type.startswith("image/"):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="请上传图片文件")
+
+    try:
+        image = Image.open(io.BytesIO(content))
+        image = ImageOps.exif_transpose(image).convert("RGB")
+    except (UnidentifiedImageError, OSError) as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="无法识别图片文件") from exc
+
+    image.thumbnail((512, 512), Image.Resampling.LANCZOS)
+    output = io.BytesIO()
+    image.save(output, format="WEBP", quality=86, method=6)
+    output.seek(0)
+
+    avatar_dir = Path(settings.UPLOAD_DIR) / "avatars"
+    avatar_dir.mkdir(parents=True, exist_ok=True)
+    filename = f"user_{current_user.id}_{uuid4().hex}.webp"
+    avatar_path = avatar_dir / filename
+    avatar_path.write_bytes(output.getvalue())
+
+    current_user.avatar_url = f"{settings.UPLOAD_PUBLIC_BASE_URL.rstrip('/')}/avatars/{filename}"
+    await db.commit()
+    await db.refresh(current_user)
+
+    return SuccessResponse(
+        data=UserResponse.model_validate(current_user),
+        message="头像已更新"
     )
 
 

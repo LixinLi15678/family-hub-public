@@ -12,7 +12,7 @@ from app.config import settings
 from app.database import init_db, close_db, AsyncSessionLocal
 from app.routers import (
     auth_router, families_router, family_invites_router, shopping_router,
-    expenses_router, incomes_router, currencies_router,
+    expenses_router, expense_imports_router, incomes_router, currencies_router,
     chores_router, products_router, trips_router, users_router,
     export_router, admin_router, todos_router, ai_router
 )
@@ -84,6 +84,7 @@ app.include_router(families_router, prefix=api_prefix)
 app.include_router(family_invites_router, prefix=api_prefix)
 app.include_router(shopping_router, prefix=api_prefix)
 app.include_router(expenses_router, prefix=api_prefix)
+app.include_router(expense_imports_router, prefix=api_prefix)
 app.include_router(incomes_router, prefix=api_prefix)
 app.include_router(currencies_router, prefix=api_prefix)
 app.include_router(chores_router, prefix=api_prefix)

@@ -189,7 +189,16 @@ export const userApi = {
     username: string
     avatar_url: string
     ai_agent_name: string
+    active_theme_key: string
   }>) => api.patch('/users/me', data),
+
+  uploadAvatar: (file: Blob, filename = 'avatar.webp') => {
+    const form = new FormData()
+    form.append('file', file, filename)
+    return api.post('/users/me/avatar', form, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    })
+  },
 
   claimDailyLoginReward: (localDate: string) =>
     api.post('/users/me/daily-login-reward', { local_date: localDate }),
@@ -330,6 +339,30 @@ export const expenseApi = {
   settleAllSplits: () => api.post('/expenses/splits/settle-all'),
 }
 
+export const expenseImportApi = {
+  listBatches: (limit = 20) => api.get('/expense-imports', { params: { limit } }),
+  getBatch: (batchId: number) => api.get(`/expense-imports/${batchId}`),
+  uploadFile: (file: File, source = 'auto') => {
+    const form = new FormData()
+    form.append('file', file)
+    form.append('source', source)
+    return api.post('/expense-imports/upload', form, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 30000,
+    })
+  },
+  confirmBatch: (batchId: number, items: {
+    row_id: number
+    category_id: number
+    currency_id?: number
+    user_id?: number
+    description?: string
+    expense_date?: string
+    amount?: number
+    import_duplicate?: boolean
+  }[]) => api.post(`/expense-imports/${batchId}/confirm`, { items }),
+}
+
 // Income API
 export const incomeApi = {
   getIncomes: (params?: {
@@ -399,8 +432,9 @@ export const choreApi = {
     name: string
     description?: string
     points_reward: number
-    assigned_to?: number
-    due_date?: string
+    assigned_to?: number | null
+    assigned_to_multi?: number[]
+    due_date?: string | null
     recurrence?: string  // 'once' | 'daily' | 'weekly' | 'monthly'
     repeat_days?: number[]  // [0-6] 用于周重复，0=周日, 6=周六
   }) => api.post('/chores', data),
@@ -409,8 +443,8 @@ export const choreApi = {
     name: string
     description: string
     points_reward: number
-    assigned_to: number
-    due_date: string
+    assigned_to: number | null
+    due_date: string | null
     recurrence: string
     repeat_days: number[]  // [0-6] 用于周重复
     is_active: boolean
@@ -429,7 +463,7 @@ export const choreApi = {
 
 // Shop API - 与后端路由对齐
 export const shopApi = {
-  getProducts: (params?: { is_active?: boolean }) =>
+  getProducts: (params?: { is_active?: boolean; category?: string }) =>
     api.get('/products', { params }),
 
   getProduct: (id: number) => api.get(`/products/${id}`),
@@ -446,13 +480,19 @@ export const shopApi = {
     points_price: number  // 后端字段
     image_url?: string
     stock?: number
+    category?: string
+    item_type?: string
+    theme_key?: string
   }) => api.post('/products', data),
   
   updateProduct: (id: number, data: Partial<{
     name: string
     description: string
     points_price: number  // 后端字段
-    stock: number
+    stock: number | null
+    category: string
+    item_type: string
+    theme_key: string
     is_active: boolean  // 后端字段
   }>) => api.put(`/products/${id}`, data),  // PUT 不是 PATCH
 
@@ -654,4 +694,45 @@ export const adminApi = {
       data: AdminRemoveMemberResponse
       message: string
     }>(`/admin/members/${userId}`),
+}
+
+// Export API
+export const exportApi = {
+  downloadExpenses: (params: {
+    start_date?: string
+    end_date?: string
+    category_id?: number
+    user_id?: number
+    split_user_id?: number
+    user_filter_mode?: 'or' | 'and'
+    format?: 'csv' | 'xlsx'
+  }) =>
+    api.get('/export/expenses', {
+      params,
+      responseType: 'blob',
+      timeout: 60000,
+    }),
+
+  downloadStatistics: (params: {
+    start_month?: string
+    end_month?: string
+    all?: boolean
+    format?: 'csv' | 'xlsx'
+  }) =>
+    api.get('/export/statistics', {
+      params,
+      responseType: 'blob',
+      timeout: 60000,
+    }),
+}
+
+export function triggerBlobDownload(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  document.body.removeChild(a)
+  URL.revokeObjectURL(url)
 }

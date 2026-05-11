@@ -3,12 +3,15 @@ Default seed data for the application.
 Used to populate initial data when setting up a new family or database.
 """
 from typing import List, Dict, Any
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.currency import Currency, ExchangeRate
 from app.models.expense import ExpenseCategory
 from app.models.shopping import Store
+from app.models.family import Family
+from app.models.user import User
+from app.models.chore import PointProduct
 
 
 # ============== Default Currencies ==============
@@ -70,6 +73,21 @@ DEFAULT_EXPENSE_CATEGORIES = [
     {"name": "其他", "type": "optional", "icon": "📦", "sort_order": 99},
 ]
 
+
+# ============== Default System Products ==============
+
+DEFAULT_SYSTEM_PRODUCTS = [
+    {
+        "name": "紫色梦幻主题",
+        "description": "紫色渐变、星光玻璃卡片和梦幻月光氛围的高级主题。购买后可在设置里切换。",
+        "points_price": 388,
+        "stock": None,
+        "image_url": "/assets/themes/purple-dream-theme-preview.png",
+        "category": "system",
+        "item_type": "theme",
+        "theme_key": "purple-dream",
+    },
+]
 
 # ============== Default Stores ==============
 
@@ -228,6 +246,72 @@ async def seed_stores(db: AsyncSession, family_id: int) -> None:
     print(f"✅ Seeded {len(DEFAULT_STORES)} stores for family {family_id}")
 
 
+async def normalize_product_categories(db: AsyncSession, family_id: int) -> None:
+    """Classify existing products: only built-in themes are system products."""
+    system_theme_keys = [product["theme_key"] for product in DEFAULT_SYSTEM_PRODUCTS]
+    result = await db.execute(
+        update(PointProduct)
+        .where(
+            PointProduct.family_id == family_id,
+            ~(
+                (PointProduct.category == "system")
+                & (PointProduct.item_type == "theme")
+                & PointProduct.theme_key.in_(system_theme_keys)
+            ),
+        )
+        .values(category="family", item_type="reward", theme_key=None)
+    )
+    if result.rowcount:
+        await db.commit()
+        print(f"🔄 Normalized {result.rowcount} family products for family {family_id}")
+
+
+async def seed_system_products(db: AsyncSession, family_id: int) -> None:
+    """Seed built-in system products for a family."""
+    await normalize_product_categories(db, family_id)
+
+    creator_result = await db.execute(select(Family.created_by).where(Family.id == family_id))
+    created_by = creator_result.scalar_one_or_none()
+
+    if created_by is None:
+        fallback_result = await db.execute(
+            select(User.id).where(User.family_id == family_id).order_by(User.created_at.asc(), User.id.asc()).limit(1)
+        )
+        created_by = fallback_result.scalar_one_or_none()
+
+    if created_by is None:
+        return
+
+    inserted = 0
+    for product_data in DEFAULT_SYSTEM_PRODUCTS:
+        existing = await db.execute(
+            select(PointProduct.id).where(
+                PointProduct.family_id == family_id,
+                PointProduct.category == "system",
+                PointProduct.item_type == product_data["item_type"],
+                PointProduct.theme_key == product_data["theme_key"],
+            ).limit(1)
+        )
+        if existing.scalar_one_or_none() is not None:
+            continue
+
+        db.add(PointProduct(family_id=family_id, created_by=created_by, **product_data))
+        inserted += 1
+
+    if inserted:
+        await db.commit()
+        print(f"✅ Seeded {inserted} system products for family {family_id}")
+
+
+async def seed_system_products_for_all_families(db: AsyncSession) -> None:
+    """Ensure built-in system products exist for every existing family."""
+    result = await db.execute(select(Family.id).order_by(Family.id.asc()))
+    family_ids = result.scalars().all()
+
+    for family_id in family_ids:
+        await seed_system_products(db, family_id)
+
+
 async def seed_family_defaults(db: AsyncSession, family_id: int) -> None:
     """
     Seed all default data for a new family.
@@ -235,6 +319,7 @@ async def seed_family_defaults(db: AsyncSession, family_id: int) -> None:
     """
     await seed_expense_categories(db, family_id)
     await seed_stores(db, family_id)
+    await seed_system_products(db, family_id)
 
 
 async def seed_all(db: AsyncSession) -> None:
@@ -243,6 +328,7 @@ async def seed_all(db: AsyncSession) -> None:
     Called during application startup or database initialization.
     """
     await seed_currencies(db)
+    await seed_system_products_for_all_families(db)
 
 
 def get_chore_templates() -> List[Dict[str, Any]]:

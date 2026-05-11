@@ -30,6 +30,8 @@ pydantic>=2.0.0
 pydantic-settings>=2.0.0
 python-dotenv>=1.0.0
 email-validator>=2.0.0
+Pillow>=10.0.0
+openpyxl>=3.1.0
 
 # Date/time handling
 python-dateutil>=2.8.0
@@ -43,3 +45,5 @@ httpx>=0.25.0
 black>=23.0.0
 pylint>=3.0.0
 
+
+greenlet>=3.0.0

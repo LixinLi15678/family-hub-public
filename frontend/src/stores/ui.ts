@@ -11,6 +11,7 @@ export const useUIStore = defineStore('ui', () => {
   // State
   // ----------------------------------------
   const isDarkMode = ref(false)
+  const activeThemeKey = ref('classic')
   const isSidebarCollapsed = ref(false)
   const isMobileNavOpen = ref(false)
   const toasts = ref<Toast[]>([])
@@ -41,11 +42,33 @@ export const useUIStore = defineStore('ui', () => {
     applyTheme()
   }
   
+  function normalizeThemeKey(themeKey?: string | null): string {
+    const normalized = (themeKey || 'classic').trim()
+    return ['classic', 'purple-dream'].includes(normalized) ? normalized : 'classic'
+  }
+
+  function setAppTheme(themeKey: string, persist = true): void {
+    activeThemeKey.value = normalizeThemeKey(themeKey)
+    if (persist) {
+      localStorage.setItem('app-theme', activeThemeKey.value)
+    }
+    applyTheme()
+  }
+
   function applyTheme(): void {
     if (isDarkMode.value) {
       document.documentElement.classList.add('dark-mode')
     } else {
       document.documentElement.classList.remove('dark-mode')
+    }
+
+    const root = document.documentElement
+    Array.from(root.classList)
+      .filter((className) => className.startsWith('theme-'))
+      .forEach((className) => root.classList.remove(className))
+
+    if (activeThemeKey.value !== 'classic') {
+      root.classList.add(`theme-${activeThemeKey.value}`)
     }
   }
 
@@ -156,6 +179,7 @@ export const useUIStore = defineStore('ui', () => {
   // ----------------------------------------
   
   function initialize(): void {
+    activeThemeKey.value = localStorage.getItem('app-theme') || 'classic'
     initTheme()
     initSidebar()
     
@@ -171,6 +195,7 @@ export const useUIStore = defineStore('ui', () => {
   return {
     // State
     isDarkMode,
+    activeThemeKey,
     isSidebarCollapsed,
     isMobileNavOpen,
     toasts,
@@ -181,6 +206,7 @@ export const useUIStore = defineStore('ui', () => {
     // Theme
     initTheme,
     toggleDarkMode,
+    setAppTheme,
     
     // Sidebar
     toggleSidebar,

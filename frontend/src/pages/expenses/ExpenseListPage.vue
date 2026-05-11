@@ -10,9 +10,13 @@ import {
   TrendingDown,
   Calendar,
   BarChart3,
+  Download,
+  Upload,
+  X as XIcon,
 } from 'lucide-vue-next'
 import { useExpenseStore } from '@/stores/expense'
 import { useUIStore } from '@/stores/ui'
+import { exportApi, triggerBlobDownload } from '@/utils/api'
 import DefaultLayout from '@/layouts/DefaultLayout.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -66,6 +70,20 @@ function getRecentMonthRange(days: number = 30): { start: string; end: string } 
   return { start: toDateInputValue(start), end: toDateInputValue(end) }
 }
 
+function getThisMonthRange(): { start: string; end: string } {
+  const now = new Date()
+  const start = new Date(now.getFullYear(), now.getMonth(), 1)
+  const end = new Date(now.getFullYear(), now.getMonth() + 1, 0)
+  return { start: toDateInputValue(start), end: toDateInputValue(end) }
+}
+
+function getLastMonthRange(): { start: string; end: string } {
+  const now = new Date()
+  const start = new Date(now.getFullYear(), now.getMonth() - 1, 1)
+  const end = new Date(now.getFullYear(), now.getMonth(), 0)
+  return { start: toDateInputValue(start), end: toDateInputValue(end) }
+}
+
 const filterStartDate = ref('')
 const filterEndDate = ref('')
 const filterCategoryId = ref<number>(0)
@@ -75,6 +93,17 @@ const filterUserMatchMode = ref<'or' | 'and'>('or')
 const searchKeyword = ref('')
 const loadMoreTrigger = ref<HTMLElement | null>(null)
 let loadMoreObserver: IntersectionObserver | null = null
+
+// Export state
+const showExportModal = ref(false)
+const exportTab = ref<'expenses' | 'stats'>('expenses')
+const exportFormat = ref<'csv' | 'xlsx'>('xlsx')
+const isExporting = ref(false)
+const exportStartDate = ref('')
+const exportEndDate = ref('')
+const exportAllStats = ref(false)
+const exportStatsStartMonth = ref('')
+const exportStatsEndMonth = ref('')
 
 const canLoadMore = computed(() => {
   return !isLoading.value && !isLoadingMore.value && currentPage.value < totalPages.value
@@ -195,6 +224,116 @@ async function clearDateFilter() {
   await applyDateFilter()
 }
 
+async function applyPreset(preset: 'this_month' | 'last_month' | 'last_30' | 'all') {
+  if (preset === 'this_month') {
+    const { start, end } = getThisMonthRange()
+    filterStartDate.value = start
+    filterEndDate.value = end
+  } else if (preset === 'last_month') {
+    const { start, end } = getLastMonthRange()
+    filterStartDate.value = start
+    filterEndDate.value = end
+  } else if (preset === 'last_30') {
+    const { start, end } = getRecentMonthRange(30)
+    filterStartDate.value = start
+    filterEndDate.value = end
+  } else {
+    filterStartDate.value = ''
+    filterEndDate.value = ''
+  }
+  await applyDateFilter()
+}
+
+const activeFilterChips = computed(() => {
+  const chips: { label: string; key: string }[] = []
+  if (filterStartDate.value || filterEndDate.value) {
+    const label = filterStartDate.value && filterEndDate.value
+      ? `${filterStartDate.value} → ${filterEndDate.value}`
+      : filterStartDate.value
+        ? `≥ ${filterStartDate.value}`
+        : `≤ ${filterEndDate.value}`
+    chips.push({ label, key: 'date' })
+  }
+  if (filterCategoryId.value) {
+    const cat = categoryOptions.value.find(c => c.id === filterCategoryId.value)
+    if (cat) chips.push({ label: `分类: ${cat.name}`, key: 'category' })
+  }
+  if (filterPayerId.value) {
+    const m = familyMembers.value.find(m => m.user_id === filterPayerId.value)
+    const name = m ? (m.nickname || (m.user as any)?.username || m.user?.username) : `#${filterPayerId.value}`
+    chips.push({ label: `付款人: ${name}`, key: 'payer' })
+  }
+  if (filterSplitUserId.value) {
+    const m = familyMembers.value.find(m => m.user_id === filterSplitUserId.value)
+    const name = m ? (m.nickname || (m.user as any)?.username || m.user?.username) : `#${filterSplitUserId.value}`
+    chips.push({ label: `均摊人: ${name}`, key: 'split' })
+  }
+  return chips
+})
+
+async function removeFilterChip(key: string) {
+  if (key === 'date') { filterStartDate.value = ''; filterEndDate.value = '' }
+  if (key === 'category') filterCategoryId.value = 0
+  if (key === 'payer') filterPayerId.value = 0
+  if (key === 'split') filterSplitUserId.value = 0
+  await applyDateFilter()
+}
+
+function openExportModal() {
+  const now = new Date()
+  const padZ = (n: number) => String(n).padStart(2, '0')
+  const lastMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1)
+  const lastMonth = `${lastMonthDate.getFullYear()}-${padZ(lastMonthDate.getMonth() + 1)}`
+
+  exportStartDate.value = filterStartDate.value || ''
+  exportEndDate.value = filterEndDate.value || ''
+  exportStatsStartMonth.value = lastMonth
+  exportStatsEndMonth.value = lastMonth
+  exportAllStats.value = false
+  showExportModal.value = true
+}
+
+async function handleExport() {
+  if (isExporting.value) return
+  isExporting.value = true
+  try {
+    let resp: any
+    let filename: string
+    const fmt = exportFormat.value
+
+    if (exportTab.value === 'expenses') {
+      const params: Record<string, any> = { format: fmt }
+      if (exportStartDate.value) params.start_date = exportStartDate.value
+      if (exportEndDate.value) params.end_date = exportEndDate.value
+      if (filterCategoryId.value) params.category_id = filterCategoryId.value
+      if (filterPayerId.value) params.user_id = filterPayerId.value
+      if (filterSplitUserId.value) params.split_user_id = filterSplitUserId.value
+      if (filterPayerId.value && filterSplitUserId.value) params.user_filter_mode = filterUserMatchMode.value
+      resp = await exportApi.downloadExpenses(params)
+      filename = `支出账单_${exportStartDate.value || 'all'}_${exportEndDate.value || 'all'}.${fmt}`
+    } else {
+      const params: Record<string, any> = { format: fmt }
+      if (!exportAllStats.value) {
+        if (exportStatsStartMonth.value) params.start_month = exportStatsStartMonth.value
+        if (exportStatsEndMonth.value) params.end_month = exportStatsEndMonth.value
+      } else {
+        params.all = true
+      }
+      resp = await exportApi.downloadStatistics(params)
+      filename = `收支统计_${exportAllStats.value ? 'all' : exportStatsStartMonth.value + '_' + exportStatsEndMonth.value}.${fmt}`
+    }
+
+    triggerBlobDownload(resp.data, filename)
+    showExportModal.value = false
+    uiStore.showSuccess('导出成功')
+  } catch (e: unknown) {
+    const err = e as { response?: { data?: { detail?: string } }; message?: string }
+    uiStore.showError(err?.response?.data?.detail || err?.message || '导出失败')
+  } finally {
+    isExporting.value = false
+  }
+}
+
 onMounted(async () => {
   await expenseStore.initialize()
 
@@ -246,6 +385,10 @@ function navigateToStats() {
 
 function navigateToIncome() {
   router.push('/expenses/income')
+}
+
+function navigateToImport() {
+  router.push('/expenses/import')
 }
 
 function getCategoryById(id: number) {
@@ -559,6 +702,14 @@ function teardownLoadMoreObserver() {
           <BarChart3 :size="18" />
           统计分析
         </BaseButton>
+        <BaseButton variant="ghost" @click="navigateToImport">
+          <Upload :size="18" />
+          导入
+        </BaseButton>
+        <BaseButton variant="ghost" @click="openExportModal">
+          <Download :size="18" />
+          导出
+        </BaseButton>
       </div>
 
       <!-- Filters -->
@@ -578,19 +729,28 @@ function teardownLoadMoreObserver() {
               />
             </label>
           </div>
+
+          <!-- Quick presets -->
+          <div class="filters__presets">
+            <button type="button" class="filters__preset-btn" @click="applyPreset('this_month')">本月</button>
+            <button type="button" class="filters__preset-btn" @click="applyPreset('last_month')">上月</button>
+            <button type="button" class="filters__preset-btn" @click="applyPreset('last_30')">近30天</button>
+            <button type="button" class="filters__preset-btn" @click="applyPreset('all')">全部</button>
+          </div>
+
           <div class="filters__controls">
             <label class="filters__field">
-              <span>开始</span>
+              <span>开始日期</span>
               <input v-model="filterStartDate" type="date" />
             </label>
             <label class="filters__field">
-              <span>结束</span>
+              <span>结束日期</span>
               <input v-model="filterEndDate" type="date" />
             </label>
             <label class="filters__field">
-              <span>类别</span>
+              <span>分类</span>
               <select v-model.number="filterCategoryId">
-                <option :value="0">全部</option>
+                <option :value="0">全部分类</option>
                 <option
                   v-for="cat in categoryOptions"
                   :key="cat.id"
@@ -603,40 +763,52 @@ function teardownLoadMoreObserver() {
             <label class="filters__field">
               <span>付款人</span>
               <select v-model.number="filterPayerId">
-                <option :value="0">全部</option>
+                <option :value="0">全部成员</option>
                 <option
                   v-for="m in familyMembers"
                   :key="m.user_id"
                   :value="m.user_id"
                 >
-                  {{ m.nickname || m.user?.username || m.username }}
+                  {{ m.nickname || m.user?.username || (m as any).username }}
                 </option>
               </select>
             </label>
             <label class="filters__field">
-              <span>均摊人</span>
+              <span>参与均摊</span>
               <select v-model.number="filterSplitUserId">
-                <option :value="0">全部</option>
+                <option :value="0">全部成员</option>
                 <option
                   v-for="m in familyMembers"
                   :key="m.user_id"
                   :value="m.user_id"
                 >
-                  {{ m.nickname || m.user?.username || m.username }}
+                  {{ m.nickname || m.user?.username || (m as any).username }}
                 </option>
               </select>
             </label>
             <label v-if="filterPayerId && filterSplitUserId" class="filters__field">
               <span>匹配方式</span>
               <select v-model="filterUserMatchMode">
-                <option value="or">任一（付款 或 参与均摊）</option>
-                <option value="and">同时（付款 且 参与均摊）</option>
+                <option value="or">任一满足（付款 或 均摊）</option>
+                <option value="and">同时满足（付款 且 均摊）</option>
               </select>
             </label>
             <div class="filters__actions">
-              <BaseButton size="sm" variant="primary" @click="applyDateFilter">应用</BaseButton>
-              <BaseButton size="sm" variant="outline" @click="resetToRecentMonth">近1月</BaseButton>
-              <BaseButton size="sm" variant="ghost" @click="clearDateFilter">全部</BaseButton>
+              <BaseButton size="sm" variant="primary" @click="applyDateFilter">应用筛选</BaseButton>
+            </div>
+          </div>
+
+          <!-- Active filter chips -->
+          <div v-if="activeFilterChips.length > 0" class="filters__chips">
+            <div
+              v-for="chip in activeFilterChips"
+              :key="chip.key"
+              class="filters__chip"
+            >
+              <span>{{ chip.label }}</span>
+              <button type="button" class="filters__chip-remove" @click="removeFilterChip(chip.key)">
+                <XIcon :size="12" />
+              </button>
             </div>
           </div>
         </div>
@@ -887,6 +1059,118 @@ function teardownLoadMoreObserver() {
       <BaseButton variant="ghost" @click="cancelDelete">取消</BaseButton>
       <BaseButton variant="danger" @click="confirmDelete">删除</BaseButton>
     </div>
+  </BaseModal>
+
+  <!-- Export modal -->
+  <BaseModal v-model="showExportModal" title="导出数据" size="md">
+    <div class="export-panel">
+      <div class="export-panel__intro">
+        <div class="export-panel__icon"><Download :size="22" /></div>
+        <div>
+          <h3>选择导出内容</h3>
+          <p>导出前会沿用当前页面筛选条件；统计报表建议使用 Excel。</p>
+        </div>
+      </div>
+
+      <div class="export-type-grid">
+        <button
+          type="button"
+          :class="['export-type-card', { 'export-type-card--active': exportTab === 'expenses' }]"
+          @click="exportTab = 'expenses'"
+        >
+          <span class="export-type-card__icon">📄</span>
+          <strong>账单明细</strong>
+          <small>逐条支出记录，适合二次整理或对账</small>
+        </button>
+        <button
+          type="button"
+          :class="['export-type-card', { 'export-type-card--active': exportTab === 'stats' }]"
+          @click="exportTab = 'stats'"
+        >
+          <span class="export-type-card__icon">📊</span>
+          <strong>统计报表</strong>
+          <small>月度汇总、分类统计与收支分析</small>
+        </button>
+      </div>
+
+      <div class="export-panel__section">
+        <div class="export-panel__section-title">
+          <span>{{ exportTab === 'expenses' ? '时间范围' : '统计月份' }}</span>
+          <small>{{ exportTab === 'expenses' ? '留空表示不限制日期' : '默认上个月，可切换为全部' }}</small>
+        </div>
+
+        <template v-if="exportTab === 'expenses'">
+          <div class="export-panel__row">
+            <label class="export-panel__field">
+              <span>开始日期</span>
+              <input v-model="exportStartDate" type="date" />
+            </label>
+            <label class="export-panel__field">
+              <span>结束日期</span>
+              <input v-model="exportEndDate" type="date" />
+            </label>
+          </div>
+          <div class="export-panel__notice">
+            当前分类、付款人、参与人筛选会一起应用到导出结果。
+          </div>
+        </template>
+
+        <template v-else>
+          <label class="export-panel__toggle">
+            <input v-model="exportAllStats" type="checkbox" />
+            <span>
+              <strong>导出全部时间段</strong>
+              <small>关闭后可选择起止月份</small>
+            </span>
+          </label>
+          <div v-if="!exportAllStats" class="export-panel__row">
+            <label class="export-panel__field">
+              <span>起始月份</span>
+              <input v-model="exportStatsStartMonth" type="month" />
+            </label>
+            <label class="export-panel__field">
+              <span>结束月份</span>
+              <input v-model="exportStatsEndMonth" type="month" />
+            </label>
+          </div>
+        </template>
+      </div>
+
+      <div class="export-panel__section">
+        <div class="export-panel__section-title">
+          <span>文件格式</span>
+          <small>{{ exportFormat === 'xlsx' ? '推荐：保留多表和格式' : '通用：适合导入其他系统' }}</small>
+        </div>
+        <div class="export-format-grid">
+          <button
+            type="button"
+            :class="['export-format-card', { 'export-format-card--active': exportFormat === 'xlsx' }]"
+            @click="exportFormat = 'xlsx'"
+          >
+            <strong>Excel</strong>
+            <small>.xlsx，多 Sheet 报表</small>
+          </button>
+          <button
+            type="button"
+            :class="['export-format-card', { 'export-format-card--active': exportFormat === 'csv' }]"
+            @click="exportFormat = 'csv'"
+          >
+            <strong>CSV</strong>
+            <small>.csv，轻量兼容</small>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <template #footer>
+      <div class="confirm-actions">
+        <BaseButton variant="ghost" @click="showExportModal = false">取消</BaseButton>
+        <BaseButton variant="primary" :loading="isExporting" @click="handleExport">
+          <Download :size="16" />
+          下载
+        </BaseButton>
+      </div>
+    </template>
   </BaseModal>
 </template>
 
@@ -1516,5 +1800,208 @@ function teardownLoadMoreObserver() {
   display: flex;
   justify-content: flex-end;
   gap: 12px;
+}
+
+.export-panel {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-lg;
+
+  &__intro {
+    display: flex;
+    gap: $spacing-md;
+    padding: $spacing-md;
+    border-radius: $radius-lg;
+    background: linear-gradient(135deg, rgba($primary, 0.12), rgba($info, 0.08));
+
+    h3 {
+      margin: 0 0 $spacing-xs;
+      color: $text-primary;
+
+      .dark-mode & {
+        color: $dark-text;
+      }
+    }
+
+    p {
+      margin: 0;
+      color: $text-secondary;
+      font-size: $font-size-small;
+
+      .dark-mode & {
+        color: $dark-text-secondary;
+      }
+    }
+  }
+
+  &__icon {
+    width: 44px;
+    height: 44px;
+    border-radius: $radius-md;
+    display: grid;
+    place-items: center;
+    background: rgba($primary, 0.16);
+    color: $primary;
+    flex-shrink: 0;
+  }
+
+  &__section {
+    padding: $spacing-md;
+    border: 1px solid rgba($text-light, 0.18);
+    border-radius: $radius-lg;
+    background: rgba(255, 255, 255, 0.62);
+
+    .dark-mode & {
+      background: rgba(255, 255, 255, 0.03);
+      border-color: rgba(255, 255, 255, 0.08);
+    }
+  }
+
+  &__section-title {
+    display: flex;
+    justify-content: space-between;
+    gap: $spacing-sm;
+    margin-bottom: $spacing-md;
+
+    span {
+      font-weight: $font-weight-medium;
+      color: $text-primary;
+
+      .dark-mode & {
+        color: $dark-text;
+      }
+    }
+
+    small {
+      color: $text-secondary;
+
+      .dark-mode & {
+        color: $dark-text-secondary;
+      }
+    }
+  }
+
+  &__row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: $spacing-md;
+
+    @include tablet {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  &__field {
+    display: flex;
+    flex-direction: column;
+    gap: $spacing-xs;
+    color: $text-secondary;
+    font-size: $font-size-small;
+
+    input {
+      width: 100%;
+      padding: $spacing-sm $spacing-md;
+      border-radius: $radius-sm;
+      border: 1px solid rgba($text-light, 0.24);
+      background: white;
+      color: $text-primary;
+
+      .dark-mode & {
+        background: $dark-card;
+        color: $dark-text;
+        border-color: rgba(255, 255, 255, 0.10);
+      }
+    }
+  }
+
+  &__toggle {
+    display: flex;
+    align-items: center;
+    gap: $spacing-sm;
+    padding: $spacing-sm $spacing-md;
+    border: 1px solid rgba($text-light, 0.2);
+    border-radius: $radius-md;
+    margin-bottom: $spacing-md;
+    cursor: pointer;
+
+    span {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    strong {
+      color: $text-primary;
+
+      .dark-mode & {
+        color: $dark-text;
+      }
+    }
+
+    small {
+      color: $text-secondary;
+    }
+  }
+
+  &__notice {
+    margin-top: $spacing-sm;
+    padding: $spacing-sm $spacing-md;
+    border-radius: $radius-sm;
+    background: rgba($info, 0.10);
+    color: $text-secondary;
+    font-size: $font-size-small;
+  }
+}
+
+.export-type-grid,
+.export-format-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: $spacing-md;
+
+  @include tablet {
+    grid-template-columns: 1fr;
+  }
+}
+
+.export-type-card,
+.export-format-card {
+  border: 1px solid rgba($text-light, 0.22);
+  border-radius: $radius-lg;
+  background: white;
+  color: $text-primary;
+  padding: $spacing-md;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-xs;
+  @include transition;
+
+  small {
+    color: $text-secondary;
+    line-height: 1.4;
+  }
+
+  &:hover {
+    transform: translateY(-1px);
+    border-color: rgba($primary, 0.45);
+  }
+
+  &--active {
+    border-color: $primary;
+    background: rgba($primary, 0.10);
+    box-shadow: 0 0 0 2px rgba($primary, 0.12);
+  }
+
+  .dark-mode & {
+    background: $dark-card;
+    color: $dark-text;
+    border-color: rgba(255, 255, 255, 0.10);
+  }
+}
+
+.export-type-card__icon {
+  font-size: 24px;
 }
 </style>

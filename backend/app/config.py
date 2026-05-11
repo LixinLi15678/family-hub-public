@@ -18,7 +18,7 @@ class Settings(BaseSettings):
     
     # Application
     APP_NAME: str = "Family Hub"
-    APP_VERSION: str = "2.2.0"
+    APP_VERSION: str = "2.5.0"
     DEBUG: bool = False
     
     # Server

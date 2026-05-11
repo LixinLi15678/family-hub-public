@@ -164,12 +164,12 @@ watch(isOpen, clampToBounds)
 
 // ── Panel position (anchored to ball) ────────────────────────────────────
 
-const DEFAULT_PANEL_W = 360
-const DEFAULT_PANEL_H = 540
+const DEFAULT_PANEL_W = 430
+const DEFAULT_PANEL_H = 760
 const MIN_PANEL_W = 320
 const MIN_PANEL_H = 360
 const MAX_PANEL_W = 760
-const MAX_PANEL_H = 840
+const MAX_PANEL_H = 920
 
 const panelWidthSetting = ref(DEFAULT_PANEL_W)
 const panelHeightSetting = ref(DEFAULT_PANEL_H)

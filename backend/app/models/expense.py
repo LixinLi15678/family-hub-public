@@ -3,7 +3,7 @@ Expense, Income, and Category models
 """
 from datetime import datetime, date
 from typing import Optional
-from sqlalchemy import String, Integer, Numeric, Boolean, Date, DateTime, ForeignKey, Text, UniqueConstraint
+from sqlalchemy import String, Integer, Numeric, Boolean, Date, DateTime, ForeignKey, Text, UniqueConstraint, JSON
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -108,6 +108,68 @@ class ExpenseDiamondSpend(Base):
 
     def __repr__(self) -> str:
         return f"<ExpenseDiamondSpend(expense_id={self.expense_id}, user_id={self.user_id}, diamonds={self.diamonds})>"
+
+
+class ExpenseImportBatch(Base):
+    """Uploaded bill/statement import batch for review before creating expenses."""
+    __tablename__ = "expense_import_batches"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    family_id: Mapped[int] = mapped_column(ForeignKey("families.id"), nullable=False, index=True)
+    created_by: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
+    source: Mapped[str] = mapped_column(String(30), nullable=False, default="unknown")
+    filename: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    file_type: Mapped[str] = mapped_column(String(20), nullable=False, default="csv")
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending")
+    total_rows: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    valid_rows: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    duplicate_rows: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    error_rows: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    imported_rows: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    imported_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+
+    rows = relationship("ExpenseImportRow", back_populates="batch", cascade="all, delete-orphan")
+
+    def __repr__(self) -> str:
+        return f"<ExpenseImportBatch(id={self.id}, source='{self.source}', status='{self.status}')>"
+
+
+class ExpenseImportRow(Base):
+    """Parsed transaction row awaiting user confirmation."""
+    __tablename__ = "expense_import_rows"
+    __table_args__ = (
+        UniqueConstraint("batch_id", "row_index", name="uq_expense_import_row_index"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    batch_id: Mapped[int] = mapped_column(ForeignKey("expense_import_batches.id"), nullable=False, index=True)
+    row_index: Mapped[int] = mapped_column(Integer, nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending")
+    expense_id: Mapped[Optional[int]] = mapped_column(ForeignKey("expenses.id"), nullable=True, index=True)
+    transaction_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    amount: Mapped[Optional[float]] = mapped_column(Numeric(12, 2), nullable=True)
+    currency_code: Mapped[str] = mapped_column(String(3), nullable=False, default="CNY")
+    description: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    merchant: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    external_id: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
+    fingerprint: Mapped[Optional[str]] = mapped_column(String(64), nullable=True, index=True)
+    suggested_category_id: Mapped[Optional[int]] = mapped_column(ForeignKey("expense_categories.id"), nullable=True)
+    suggested_user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id"), nullable=True)
+    duplicate_status: Mapped[str] = mapped_column(String(20), nullable=False, default="none")
+    duplicate_expense_id: Mapped[Optional[int]] = mapped_column(ForeignKey("expenses.id"), nullable=True)
+    error_message: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    raw_data: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+    batch = relationship("ExpenseImportBatch", back_populates="rows")
+    expense = relationship("Expense", foreign_keys=[expense_id])
+    duplicate_expense = relationship("Expense", foreign_keys=[duplicate_expense_id])
+    suggested_category = relationship("ExpenseCategory", foreign_keys=[suggested_category_id])
+    suggested_user = relationship("User", foreign_keys=[suggested_user_id])
+
+    def __repr__(self) -> str:
+        return f"<ExpenseImportRow(id={self.id}, amount={self.amount}, date={self.transaction_date})>"
 
 
 class Income(Base):

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="700" viewBox="0 0 900 700" role="img" aria-label="Moon and star field pattern">
+  <defs>
+    <radialGradient id="moonGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".92"/>
+      <stop offset=".55" stop-color="#f2dcff" stop-opacity=".58"/>
+      <stop offset="1" stop-color="#b37cff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".62"/>
+      <stop offset=".5" stop-color="#cdb5ff" stop-opacity=".24"/>
+      <stop offset="1" stop-color="#ffb7ee" stop-opacity=".2"/>
+    </linearGradient>
+    <filter id="softBlur">
+      <feGaussianBlur stdDeviation="3"/>
+    </filter>
+  </defs>
+  <rect width="900" height="700" fill="none"/>
+  <g opacity=".86">
+    <circle cx="678" cy="132" r="82" fill="url(#moonGlow)"/>
+    <path d="M682 54a78 78 0 1 0 55 133 66 66 0 1 1-55-133Z" fill="#fff8ff" opacity=".86"/>
+    <path d="M620 236c92-78 197-89 254-19" fill="none" stroke="url(#ring)" stroke-width="2.6" stroke-linecap="round" opacity=".7"/>
+    <path d="M39 492c132-82 288-86 424-12 122 66 256 62 377-18" fill="none" stroke="url(#ring)" stroke-width="2" stroke-linecap="round" opacity=".44"/>
+    <path d="M137 158c96-54 197-59 302-16" fill="none" stroke="url(#ring)" stroke-width="1.6" stroke-linecap="round" opacity=".42"/>
+  </g>
+  <g fill="#fff" opacity=".9">
+    <path d="M116 96l3.4 9.4 9.6 3.6-9.6 3.4-3.4 9.6-3.4-9.6-9.6-3.4 9.6-3.6L116 96Z"/>
+    <path d="M794 344l3 8.2 8.4 3.2-8.4 3-3 8.6-3.2-8.6-8.2-3 8.2-3.2L794 344Z" opacity=".72"/>
+    <path d="M304 598l2.6 7.2 7.4 2.8-7.4 2.6-2.6 7.4-2.8-7.4-7.2-2.6 7.2-2.8L304 598Z" opacity=".78"/>
+    <circle cx="222" cy="246" r="2.2"/>
+    <circle cx="527" cy="92" r="1.8" opacity=".75"/>
+    <circle cx="714" cy="514" r="2.4" opacity=".78"/>
+    <circle cx="88" cy="604" r="1.7" opacity=".7"/>
+    <circle cx="426" cy="350" r="1.9" opacity=".74"/>
+  </g>
+  <g filter="url(#softBlur)" opacity=".36">
+    <circle cx="210" cy="108" r="22" fill="#d9c2ff"/>
+    <circle cx="760" cy="392" r="18" fill="#ffb7ee"/>
+    <circle cx="410" cy="590" r="20" fill="#b684ff"/>
+  </g>
+</svg>

@@ -806,8 +806,8 @@ export const useExpenseStore = defineStore('expense', () => {
 
     const dateKey = rateDate ? rateDate.split('T')[0] : ''
     const daily = dateKey ? dailyRates.value[dateKey] : null
-    const dailyFrom = daily?.[from]
-    const dailyTo = daily?.[to]
+    const dailyFrom = daily && from ? daily[from] : undefined
+    const dailyTo = daily && to ? daily[to] : undefined
     if (dailyFrom && dailyTo) {
       return (amount / dailyFrom) * dailyTo
     }

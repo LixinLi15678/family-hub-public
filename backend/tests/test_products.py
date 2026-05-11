@@ -3,6 +3,11 @@ Tests for point shop products endpoints
 """
 import pytest
 from httpx import AsyncClient
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.chore import PointProduct
+from app.models.user import User
 
 
 @pytest.fixture
@@ -79,6 +84,106 @@ async def test_create_product(client: AsyncClient, auth_headers: dict, family_se
     assert data["data"]["name"] == "电影票"
     assert data["data"]["points_price"] == 50
     assert data["data"]["is_active"] is True
+    assert data["data"]["category"] == "family"
+    assert data["data"]["item_type"] == "reward"
+    assert data["data"]["theme_key"] is None
+
+
+@pytest.mark.asyncio
+async def test_manual_create_product_cannot_create_system_product(client: AsyncClient, auth_headers: dict, family_setup):
+    """手动上架的商品始终是家庭商品，不能伪造成系统商品"""
+    response = await client.post(
+        "/api/v1/products",
+        headers=auth_headers,
+        json={
+            "name": "伪系统主题",
+            "points_price": 50,
+            "category": "system",
+            "item_type": "theme",
+            "theme_key": "purple-dream",
+        }
+    )
+
+    assert response.status_code == 200
+    data = response.json()["data"]
+    assert data["category"] == "family"
+    assert data["item_type"] == "reward"
+    assert data["theme_key"] is None
+
+
+@pytest.mark.asyncio
+async def test_system_theme_is_seeded_and_listed(client: AsyncClient, auth_headers: dict, family_setup):
+    """新家庭应自动拥有可购买的系统主题商品"""
+    response = await client.get(
+        "/api/v1/products",
+        headers=auth_headers,
+        params={"category": "system"},
+    )
+
+    assert response.status_code == 200
+    products = response.json()["data"]
+    theme = next((p for p in products if p["theme_key"] == "purple-dream"), None)
+    assert theme is not None
+    assert theme["name"] == "紫色梦幻主题"
+    assert theme["category"] == "system"
+    assert theme["item_type"] == "theme"
+    assert theme["is_active"] is True
+    assert theme["stock"] is None
+
+
+@pytest.mark.asyncio
+async def test_existing_non_theme_products_are_classified_as_family(
+    client: AsyncClient,
+    auth_headers: dict,
+    family_setup,
+    db_session: AsyncSession,
+):
+    """除内置主题外，已有商品即使分类异常也会归为家庭商品"""
+    user = (await db_session.execute(select(User).where(User.email == "shop@example.com"))).scalar_one()
+    product = PointProduct(
+        family_id=family_setup["id"],
+        name="历史误分类商品",
+        points_price=10,
+        category="system",
+        item_type="reward",
+        theme_key="not-a-theme",
+        created_by=user.id,
+    )
+    db_session.add(product)
+    await db_session.commit()
+
+    response = await client.get(
+        "/api/v1/products",
+        headers=auth_headers,
+        params={"category": "family"},
+    )
+
+    assert response.status_code == 200
+    normalized = next(p for p in response.json()["data"] if p["name"] == "历史误分类商品")
+    assert normalized["category"] == "family"
+    assert normalized["item_type"] == "reward"
+    assert normalized["theme_key"] is None
+
+
+@pytest.mark.asyncio
+async def test_system_product_cannot_be_manually_updated_or_deleted(client: AsyncClient, auth_headers: dict, family_setup):
+    """系统商品由系统管理，不能通过普通商品接口编辑或下架"""
+    list_response = await client.get(
+        "/api/v1/products",
+        headers=auth_headers,
+        params={"category": "system"},
+    )
+    theme_id = next(p["id"] for p in list_response.json()["data"] if p["theme_key"] == "purple-dream")
+
+    update_response = await client.put(
+        f"/api/v1/products/{theme_id}",
+        headers=auth_headers,
+        json={"name": "手动改名"},
+    )
+    assert update_response.status_code == 403
+
+    delete_response = await client.delete(f"/api/v1/products/{theme_id}", headers=auth_headers)
+    assert delete_response.status_code == 403
 
 
 @pytest.mark.asyncio

@@ -13,6 +13,7 @@ from app.routers.products import router as products_router
 from app.routers.trips import router as trips_router
 from app.routers.users import router as users_router
 from app.routers.export import router as export_router
+from app.routers.expense_imports import router as expense_imports_router
 from app.routers.admin import router as admin_router
 from app.routers.todos import router as todos_router
 from app.routers.ai import router as ai_router
@@ -30,6 +31,7 @@ __all__ = [
     "trips_router",
     "users_router",
     "export_router",
+    "expense_imports_router",
     "admin_router",
     "todos_router",
     "ai_router",

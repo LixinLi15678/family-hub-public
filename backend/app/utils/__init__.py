@@ -14,7 +14,8 @@ from app.utils.error_codes import (
 )
 from app.utils.seed_data import (
     seed_all, seed_currencies, seed_expense_categories,
-    seed_stores, seed_family_defaults,
+    seed_stores, seed_family_defaults, normalize_product_categories,
+    seed_system_products, seed_system_products_for_all_families,
     get_chore_templates, get_category_suggestions, get_store_suggestions
 )
 from app.utils.cache import cache, invalidate_family_expense_cache
@@ -44,6 +45,9 @@ __all__ = [
     "seed_expense_categories",
     "seed_stores",
     "seed_family_defaults",
+    "normalize_product_categories",
+    "seed_system_products",
+    "seed_system_products_for_all_families",
     "get_chore_templates",
     "get_category_suggestions",
     "get_store_suggestions",
