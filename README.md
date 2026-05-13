@@ -252,7 +252,7 @@ BACKEND_DOCKERFILE=Dockerfile.local ./deploy.sh --update
 
 ### 1. 准备私有运行配置
 
-公开仓库不提供任何 env 示例文件。请在部署机器本地创建 `.env`，并确保它永远不要提交到 Git。最少需要配置以下项目：
+公开仓库只保留脱敏的 example env 文件用于说明配置方式。请在部署机器本地从 example 复制生成真实 `.env`，填入私有值，并确保真实 `.env` 永远不要提交到 Git。最少需要配置以下项目：
 
 - `DB_PASSWORD`：PostgreSQL 强密码。
 - `JWT_SECRET_KEY`：随机长密钥。

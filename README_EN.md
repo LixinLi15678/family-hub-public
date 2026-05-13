@@ -248,7 +248,7 @@ Update from a specific branch:
 
 ### 1. Prepare private runtime configuration
 
-The public repository intentionally does not ship env example files. Create `.env` locally on the deployment machine and never commit it to Git. At minimum, configure:
+The public repository only ships sanitized example env files so users can see how to configure the app. Copy an example locally on the deployment machine, create the real `.env`, fill in private values, and never commit the real `.env` to Git. At minimum, configure:
 
 - `DB_PASSWORD`: strong PostgreSQL password.
 - `JWT_SECRET_KEY`: long random secret.
