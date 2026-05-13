@@ -5,7 +5,7 @@
 @use 'variables' as *;
 
 // ----------------------------------------
-// 响应式断点 Mixins
+// Public release comment: see implementation details.
 // ----------------------------------------
 @mixin mobile {
   @media (max-width: #{$breakpoint-mobile}) {
@@ -79,7 +79,7 @@
 }
 
 // ----------------------------------------
-// 文字截断
+// Public release comment: see implementation details.
 // ----------------------------------------
 @mixin text-ellipsis {
   overflow: hidden;
@@ -96,7 +96,7 @@
 }
 
 // ----------------------------------------
-// 过渡动画
+// Public release comment: see implementation details.
 // ----------------------------------------
 @mixin transition($properties: all, $duration: $transition-normal, $easing: $ease-smooth) {
   transition: $properties $duration $easing;
@@ -111,7 +111,7 @@
 }
 
 // ----------------------------------------
-// 按钮基础样式
+// Public release comment: see implementation details.
 // ----------------------------------------
 @mixin button-base {
   display: inline-flex;
@@ -141,7 +141,7 @@
 }
 
 // ----------------------------------------
-// 卡片样式
+// Public release comment: see implementation details.
 // ----------------------------------------
 @mixin card {
   background: $cream-light;
@@ -172,7 +172,7 @@
 }
 
 // ----------------------------------------
-// 输入框样式
+// Public release comment: see implementation details.
 // ----------------------------------------
 @mixin input-base {
   width: 100%;
@@ -214,7 +214,7 @@
 }
 
 // ----------------------------------------
-// 滚动条样式
+// Public release comment: see implementation details.
 // ----------------------------------------
 @mixin custom-scrollbar {
   &::-webkit-scrollbar {
@@ -247,7 +247,7 @@
 }
 
 // ----------------------------------------
-// 页面标题
+// Public release comment: see implementation details.
 // ----------------------------------------
 @mixin page-title {
   font-family: $font-cn-title;
@@ -276,7 +276,7 @@
 }
 
 // ----------------------------------------
-// 标签/徽章
+// Public release comment: see implementation details.
 // ----------------------------------------
 @mixin tag {
   display: inline-flex;
@@ -295,7 +295,7 @@
 }
 
 // ----------------------------------------
-// 点击涟漪效果
+// Public release comment: see implementation details.
 // ----------------------------------------
 @mixin ripple-effect {
   position: relative;
@@ -321,7 +321,7 @@
 }
 
 // ----------------------------------------
-// 浮动标签
+// Public release comment: see implementation details.
 // ----------------------------------------
 @mixin floating-label {
   position: relative;
@@ -346,7 +346,7 @@
 }
 
 // ----------------------------------------
-// 骨架屏
+// Public release comment: see implementation details.
 // ----------------------------------------
 @mixin skeleton {
   background: linear-gradient(
@@ -379,7 +379,7 @@
 }
 
 // ----------------------------------------
-// 图标容器
+// Public release comment: see implementation details.
 // ----------------------------------------
 @mixin icon-container($size: 40px, $bg: $primary-lighter) {
   @include flex-center;
@@ -391,7 +391,7 @@
 }
 
 // ----------------------------------------
-// 分割线
+// Public release comment: see implementation details.
 // ----------------------------------------
 @mixin divider {
   width: 100%;
@@ -405,7 +405,7 @@
 }
 
 // ----------------------------------------
-// 空状态
+// Public release comment: see implementation details.
 // ----------------------------------------
 @mixin empty-state {
   @include flex-column-center;

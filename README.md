@@ -1,15 +1,15 @@
-# 🏠 Family Hub - 家庭治愈管家
+# 🏠 Family Hub - Family Healing Hub
 
 <p align="center">
   <img src="frontend/public/favicon.svg" alt="Family Hub Logo" width="120" height="120">
 </p>
 
 <p align="center">
-  <strong>面向 2-5 人家庭的自托管协作式生活管理应用</strong>
+  <strong>A self-hosted collaborative life-management app for 2-5 person households</strong>
 </p>
 
 <p align="center">
-  购物清单 · 家庭记账 · 自动记账导入 · 家务奖励 · 钻石商城 · 旅行预算 · AI Agent · 紫色梦幻主题
+  Shopping Lists · Family Finance · Bill Import · Chore Rewards · Diamond Shop · Trip Budgets · AI Agent · Purple Dream Theme
 </p>
 
 <p align="center">
@@ -21,226 +21,222 @@
   <img src="https://img.shields.io/badge/version-v3.0.0-purple" alt="Version">
 </p>
 
-> Family Hub 是一个轻量、自托管、适合家庭成员共同使用的生活协作应用。它把购物、记账、家务、奖励、旅行预算和 AI 助手放在同一个家庭空间里，适合部署在家里的 Mac mini、NAS、迷你主机或云服务器上长期使用。
+> Family Hub is a lightweight, self-hosted household collaboration app. It brings shopping, finance, chores, rewards, trip budgets, and an AI assistant into one shared family space. It is designed for long-running deployment on a home Mac mini, NAS, mini PC, or cloud server.
 
-English documentation: [README_EN.md](./README_EN.md)
+English documentation: [README.md](./README.md)
 
 ---
 
-## 当前版本：v3.0.0
+## Current Version: v3.0.0
 
-Family Hub 3.0 聚焦自动记账、账户同步、邮件自动待办和家庭 AI 运营能力，是一次从“手动家庭记账”到“可审核自动化财务中枢”的大版本升级：
+Family Hub 3.0 focuses on automated accounting, bank sync, email-to-todo automation, and household AI operations. It is a major upgrade from manual family finance tracking to a review-first automation hub:
 
-1. **账单导入中心 3.0**
-   - 支持微信、支付宝、Apple Card、Chase、Amex、Citi、通用银行 CSV / XLSX / OFX / QFX 导入。
-   - 所有导入记录先进待确认账单，确认后才会正式入账；疑似重复项默认禁止直接入账。
-   - 预览行支持修改分类、说明、日期、金额、付款人，并新增“均摊人”多选，确认后会生成对应分摊明细。
-   - 支持手动忽略当前记录；已忽略记录不会被“全部入账”选中。
-   - 导入详情改为本页弹窗，列表只保留批次入口，减少拥挤并改善表格阅读体验。
+1. **Bill Import Center 3.0**
+   - Supports WeChat Pay, Alipay, Apple Card, Chase, Amex, Citi, and generic bank CSV / XLSX / OFX / QFX imports.
+   - Every imported row enters pending review first; nothing becomes a real expense until confirmed. Suspected duplicates are blocked by default.
+   - Review rows can override category, description, date, amount, payer, and now split participants; confirmed rows create matching split records.
+   - Rows can be manually ignored for the current batch; ignored rows are excluded from “Import all”.
+   - Import details now open in an in-page modal window, keeping the batch list compact and making the review table easier to read.
 
-2. **银行账户同步**
-   - 支持 Plaid Link 连接银行/信用卡账户，交易同步后仍进入待确认账单，不会自动正式入账。
-   - 新账户可设置起始日期，后续同步成功后自动保留 1 天重叠窗口，降低延迟入账导致漏记的风险。
-   - 同步账户支持重命名；账户同步说明明确提示 Apple Card、微信、支付宝支出请使用账单导入功能。
+2. **Bank Account Sync**
+   - Supports Plaid Link for bank/credit-card accounts. Synced transactions still enter pending review instead of being auto-posted.
+   - New accounts can set a start date. After each successful sync, the next start date keeps a one-day overlap to reduce missed delayed transactions.
+   - Synced accounts can be renamed. The account-sync panel clarifies that Apple Card, WeChat, and Alipay expenses should use bill import.
 
-3. **智能审核与规则沉淀**
-   - 导入中心提供高置信度筛选、智能审核摘要、商户分类建议和家庭商户规则沉淀。
-   - “全部入账”只勾选无错误、无重复、未忽略的安全项。
+3. **Smart Review and Household Rules**
+   - The import center provides high-confidence filtering, smart review summaries, merchant/category suggestions, and household merchant-rule learning.
+   - “Import all” only selects safe rows: no errors, no duplicates, and not ignored.
 
-4. **邮件自动待办与 AI 管理增强**
-   - 新增 Gmail / QQ / 163 邮箱 IMAP 授权码配置页，支持测试连接、立即同步、启停和删除。
-   - 邮件内容先由 AI 判断是否应创建待办，同步过程只读邮箱且不会标记已读。
-   - AI Agent、管理后台、配置、部署与相关测试同步增强。
+4. **Email-to-Todo and AI Ops Enhancements**
+   - Adds Gmail / QQ / 163 IMAP app-password settings with connection tests, manual sync, enable/disable, and deletion.
+   - Email sync is read-only and does not mark mail as read; AI decides whether a message should become a todo.
+   - AI Agent, admin tooling, configuration, deployment, and related tests were also strengthened.
 
 ## v2.11.0
 
-本版本新增“邮件自动待办”能力，并保留 Plaid 真实账户连接文案修正：
+This release adds email-to-todo automation while keeping the Plaid real-account wording cleanup:
 
-1. **邮件自动创建待办**
-   - 新增 Gmail / QQ / 163 邮箱 IMAP 授权码配置页，入口位于“设置 → 邮件自动待办”。
-   - 同步时不标记邮件已读；同一封邮件会去重，避免重复创建待办。
-   - 邮件内容先交给大模型判断是否应创建待办，创建的待办无截止日期，标题后标注来源（如 `（gmail）`）。
+1. **AI email-to-todo automation**
+   - Adds a Gmail / QQ / 163 IMAP app-password settings page under Settings → Email Todo Automation.
+   - Sync opens mailboxes read-only and does not mark email as read; processed messages are deduplicated.
+   - Email content is reviewed by the configured LLM before creating a todo. Created todos have no due date and include the source suffix, such as `（gmail）`.
 
-2. **自动同步调度**
-   - 每天 8:30 自动同步一次；9:00–23:00 每小时同步一次；0:00–8:29 不运行。
-   - 前端支持测试连接、立即同步、启停和删除邮箱配置。
+2. **Automatic sync schedule**
+   - Runs once at 08:30, then hourly from 09:00 through 23:00; no automatic sync runs from 00:00 through 08:29.
+   - The frontend supports connection tests, manual sync, enable/disable, and deletion for mailbox configs.
 
-3. **Plaid 真实账户文案**
-   - 账户同步卡会根据 Plaid 环境显示“真实账户”或“Sandbox 测试账户”。
-   - Production 环境按钮改为“连接真实银行账户”，不再提示 `user_good / pass_good`。
-   - Plaid 同步仍保持“先进待确认账单，确认后才正式入账”的安全规则。
+3. **Plaid real-account wording**
+   - The account-sync card now labels Plaid as either real accounts or Sandbox test accounts based on the configured environment.
+   - Production uses “Connect real bank account” wording and removes Sandbox-only `user_good / pass_good` hints.
+   - Plaid sync still keeps the review-first safety rule: transactions enter pending review before becoming real expenses.
 
 ## v2.10.7
 
-本版本清理 Plaid 连接文案，让生产环境明确显示为真实银行账户连接，并隐藏 Sandbox 测试提示。
+This release cleans up Plaid connection copy so production clearly reads as real-bank linking instead of Sandbox testing.
 
 ## v2.10.6
 
-本版本把账户同步从 Demo 推进到 Plaid Sandbox，可通过 Plaid Link 连接测试银行并继续复用待确认账单流程：
+This release moves account sync beyond the Demo provider by adding Plaid Sandbox linking while keeping the review-first accounting workflow:
 
-1. **Plaid Sandbox 连接**
-   - 新增 Plaid Link Token 与 public token exchange 后端接口。
-   - Plaid 返回的银行/信用卡账户会创建为同步账户，access token 仅存后端，不会返回给前端。
-   - 前端账户同步卡新增“连接 Plaid Sandbox”入口，测试登录可使用 Plaid 默认 `user_good / pass_good`。
+1. **Plaid Sandbox linking**
+   - Adds backend Plaid Link Token and public-token exchange endpoints.
+   - Plaid bank/credit accounts become sync connections; access tokens stay backend-only and are never returned to the frontend.
+   - The import center now includes a “Connect Plaid Sandbox” entry; Plaid’s default `user_good / pass_good` credentials can be used during Link testing.
 
-2. **Plaid 交易同步**
-   - `transactions/sync` 拉取 Plaid 新增交易，只导入正向支出交易，收入/退款不会混入支出。
-   - Plaid 交易仍然只进入待确认账单；高置信智能审核和商户规则继续生效。
-   - 同步 cursor 会保存在连接上，用于后续增量同步。
+2. **Plaid transaction sync**
+   - `transactions/sync` imports new Plaid expense transactions only; income/refunds are excluded from expense import.
+   - Plaid transactions still enter pending review first, so smart review and merchant-rule learning continue to apply.
+   - The Plaid sync cursor is stored on each connection for incremental follow-up syncs.
 
 ## v2.10.5
 
-本版本继续推进 AI 自动记账的待确认智能化，加入高置信批量确认与商户规则学习增强：
+This release continues the auto-accounting review workflow with smart high-confidence confirmation and stronger merchant-rule learning:
 
-1. **AI 自动记账智能审核**
-   - 待确认账单新增智能审核摘要，自动统计可一键确认的高置信记录、疑似重复与错误记录。
-   - 支持“一键确认高置信度”，只会入账无重复、无错误、分类完整且置信度 ≥ 85% 的记录。
-   - 智能审核会按商户聚合展示将要沉淀的分类/付款人规则，确认前更容易检查。
+1. **Smart auto-accounting review**
+   - Pending import batches now show a smart review summary for high-confidence rows, duplicates, and error rows.
+   - Adds a one-click high-confidence confirm action that only posts rows with no duplicate warning, no parse error, complete category data, and confidence ≥ 85%.
+   - The smart review groups candidate rows by merchant so the learned category/payer rules are visible before confirmation.
 
-2. **商户规则学习增强**
-   - 确认入账后继续自动学习商户 → 分类/付款人规则。
-   - 后续账单命中已确认商户规则时，会提升为高置信建议并进入一键确认范围。
-   - 增加回归测试覆盖“确认一次后，下次同商户可被智能审核识别”。
+2. **Merchant rule learning 2.0**
+   - Confirmed rows continue to learn family-level merchant → category/payer rules.
+   - Later rows that match learned merchant rules become high-confidence suggestions and can enter the one-click confirmation flow.
+   - Adds regression coverage for learning a merchant rule and then using it in smart review.
 
 ## v2.10.4
 
-本版本继续推进自动记账与 AI Agent 记账体验，并修复均摊语义、提案卡尺寸、模型输出稳定性与组合操作确认卡：
+This release continues the auto-accounting and AI Agent accounting work, with focused split semantics, proposal-card sizing, model-output, and confirmation-card hotfixes:
 
-1. **AI Agent 均摊语义与提案卡热修复**
-   - “均摊 / AA / 平分”现在默认是正常支出加分摊明细，不再误认为“仅用作分摊结算”。
-   - 只有明确说“不计入统计 / 仅分摊结算 / 只做结算”时，才会勾选仅分摊结算。
-   - AI 提案卡高度从约半屏调整到 2/3 屏，更适合检查多笔支出。
+1. **AI Agent split semantics and proposal-card hotfix**
+   - “Split evenly / AA / half each” now defaults to a normal expense with split details, not a split-only settlement record.
+   - The split-only flag is reserved for explicit “do not count in stats / settlement-only” requests.
+   - The AI proposal card now uses about two-thirds of the viewport height for easier multi-expense review.
 
-2. **AI Agent 模型输出稳定性热修复**
-   - 避免推理型模型把英文内部分析直接展示给用户，提示词明确禁止泄露推理过程。
-   - OpenRouter 调用增加单模型尝试超时，慢模型不会耗尽整个请求预算。
-   - 若模型误输出多个 `<action>` 块，后端会合并成一个可编辑批量确认卡。
+2. **AI Agent model output stability hotfix**
+   - The prompt now explicitly forbids leaking English internal reasoning to the user.
+   - OpenRouter calls now cap each model attempt separately so a slow model cannot consume the whole request budget.
+   - If a model emits multiple `<action>` blocks, the backend merges them into one editable batch confirmation card.
 
-3. **AI Agent 组合支出确认卡热修复**
-   - 当模型把多笔支出输出为 `multi_action` 时，后端会自动归一化为可编辑的批量支出卡片。
-   - 前端不再把组合操作的 `steps` 数组显示为 `[object Object]`，普通组合操作会显示清晰的步骤摘要。
-   - 提示词补充“多笔同一分摊对象”规则，降低模型漏给每笔均摊信息的概率。
+3. **AI Agent multi-expense confirmation hotfix**
+   - Expense-only `multi_action` responses are normalized into the richer editable batch-expense confirmation card.
+   - The frontend no longer renders nested `steps` arrays as `[object Object]`; generic multi-step actions show a readable step summary instead.
+   - The AI prompt now explicitly applies the same split participants to every expense in a multi-expense split request.
 
-4. **AI 均摊消费识别**
-   - AI Agent 现在可识别“均摊 / AA / 平分 / 我和某人一人一半”等自然语言记账。
-   - 均摊支出会生成可编辑确认卡片，支持选择分摊成员、修改每人金额、快速平均分摊。
-   - 后端会对缺失金额的均摊成员自动按总额等分，并继续保持确认后才写入。
+4. **AI split expense recognition**
+   - The AI Agent can now recognize natural phrases such as “split evenly”, “AA”, “split with someone”, or “half each”.
+   - Split expenses create an editable confirmation card with participant selection, per-person amounts, and a quick equal-split action.
+   - The backend can infer equal shares when a split participant list is provided without explicit amounts, while still requiring user confirmation before writing.
 
-5. **待确认账单合入记账页**
-   - 记账页新增“待确认账单”标签，上传、预览与确认入账不再需要离开记账主页面。
-   - 高置信度记录只会默认勾选，仍需人工确认后才会创建正式支出。
-   - 疑似重复记录默认禁止入账，必要时可显式勾选“强制入账”。
-
-3. **账户同步试运行**
-   - 新增 Demo 银行/卡同步账户与“立即同步”入口，不需要真实 Plaid key 也能验证同步流程。
-   - 同步交易会进入同一套待确认账单，不会自动创建支出。
-   - 同步交易指纹按 provider/account 作用域计算，避免不同账户交易 ID 碰撞。
-
-3. **家庭商户规则与 AI 分类建议**
-   - 用户确认入账后，会按家庭沉淀商户 → 分类/付款人的规则。
-   - 后续同类商户优先使用家庭规则，规则可在 API 层查询、编辑或关闭。
-   - 自动记账使用独立的 `ACCOUNTING_OPENROUTER_API_KEY`，与 AI Agent 的 `OPENROUTER_API_KEY` 分离。
-   - OpenRouter 分类只提供建议，不会绕过人工确认。
+5. **Auto-accounting stage 1: Bill Import Center**
+   - Supports CSV / XLSX / OFX / QFX statement uploads.
+   - Supports WeChat Pay, Alipay, Apple Card, Chase, Amex, Citi, and generic bank statements.
+   - Uploaded files are parsed into review rows first; no real expense is created automatically.
+   - Supports review-before-posting, category suggestions, payer suggestions, duplicate hints, and error-row handling.
+   - Real expenses are created only after the user selects rows and confirms the import.
+   - Stores batch, source, raw row, external transaction ID, and fingerprint fields as groundwork for future Plaid and email-attachment imports.
 
 ---
 
-## 功能概览
+## Auto-accounting Stage 2
 
-| 模块 | 说明 | 状态 |
+Stage 2 adds a Demo bank/card sync MVP. Synced transactions are converted into the same pending-review import batches used by file imports, so no expense is created until the user confirms it. Real Plaid/Finicity credentials can be wired in later without changing the review-first workflow.
+
+## Features
+
+| Module | Description | Status |
 |---|---|---|
-| 🛒 购物清单 | 多清单、商品分类、商店维度、家庭协作 | ✅ 可用 |
-| 💰 家庭记账 | 三级分类、多币种、费用分摊、统计分析、待确认账单 | ✅ v2.10.0 |
-| 📥 自动记账导入/同步 | CSV/XLSX/OFX/QFX 解析、Demo 银行同步、Provider 接入壳、AI/规则分类建议、重复阻断、确认入账 | ✅ v2.10.0 |
-| 🧹 家务管理 | 家务看板、重复任务、完成奖励 | ✅ 可用 |
-| 🎁 钻石商城 | 奖励兑换、商品管理、购买记录 | ✅ 可用 |
-| ✈️ 旅行预算 | 旅行预算、支出记录、统计汇总 | ✅ 可用 |
-| ✅ 待办事项 | 家庭待办、成员指派、邮件 AI 自动生成待办 | ✅ v2.11.0 |
-| 🤖 AI Agent | 自定义名称、自然语言家庭操作、敏感写入二次确认 | ✅ 可用 |
-| 🎨 主题系统 | 经典主题与紫色梦幻系列主题 | ✅ v2.10.0 |
+| 🛒 Shopping Lists | Multiple lists, item categories, store grouping, household collaboration | ✅ Available |
+| 💰 Family Finance | Three-level categories, multi-currency expenses, splits, analytics, pending bill review | ✅ v2.9.0 |
+| 📥 Automatic Accounting Import | CSV/XLSX/OFX/QFX parsing, AI/rule suggestions, duplicate blocking, review-before-posting | ✅ v2.9.0 |
+| 🧹 Chores | Chore boards, recurring chores, completion rewards | ✅ Available |
+| 🎁 Diamond Shop | Reward redemption, product management, purchase records | ✅ Available |
+| ✈️ Trip Budgets | Trip budgets, travel expenses, summaries | ✅ Available |
+| ✅ Todos | Household todos, member assignment, AI email-to-todo automation | ✅ v2.11.0 |
+| 🤖 AI Agent | Custom name, natural-language household actions, confirmation-based sensitive writes | ✅ Available |
+| 🎨 Themes | Classic theme and Purple Dream theme series | ✅ v2.9.0 |
 
 ---
 
-## 自动记账阶段 2 说明
+## Auto-accounting Stage 1
 
-自动记账采用“安全优先”的人工确认流程：
+The current auto-accounting flow is intentionally safety-first:
 
 ```text
-账单文件/同步交易 → 解析/同步 → 家庭规则/AI/关键词建议 → 待确认 → 人工确认 → 正式入账 → 学习商户规则
+Statement file → Parse → Duplicate/category/member hints → Review → Confirm → Create expenses
 ```
 
-支持文件类型：
+Supported file types:
 
 - `.csv`
 - `.xlsx`
 - `.ofx`
 - `.qfx`
 
-支持来源：
+Supported sources:
 
-- 自动识别
-- 微信支付
-- 支付宝
+- Auto-detect
+- WeChat Pay
+- Alipay
 - Apple Card
 - Chase
 - Amex
 - Citi
-- 其他银行
+- Generic bank
 
-当前阶段先提供 Demo 银行/卡同步试运行，真实 Plaid/Finicity 等聚合服务待凭证配置后接入。无论文件导入还是同步交易，都不会在用户确认前自动创建支出。高置信度建议只会默认勾选；疑似重复项默认禁止入账，必须显式强制入账才会写入。自动记账专用 OpenRouter key 使用 `ACCOUNTING_OPENROUTER_API_KEY`，不要与 AI Agent 的 `OPENROUTER_API_KEY` 混用。
-
----
-
-## 技术栈
-
-- **前端**：Vue 3 + Vite + Pinia + TypeScript
-- **后端**：FastAPI + SQLAlchemy + Socket.IO
-- **数据库**：PostgreSQL 15
-- **部署**：Docker Compose + Nginx
-- **AI**：OpenRouter 接入，可配置模型与回退模型
+This stage does not connect directly to bank accounts and does not create expenses before user confirmation. Potential duplicate rows are blocked from direct posting by default to avoid accidental duplicate expenses.
 
 ---
 
-## 快速开始
+## Tech Stack
 
-### 方式一：一键部署（推荐）
+- **Frontend**: Vue 3 + Vite + Pinia + TypeScript
+- **Backend**: FastAPI + SQLAlchemy + Socket.IO
+- **Database**: PostgreSQL 15
+- **Deployment**: Docker Compose + Nginx
+- **AI**: OpenRouter, configurable model and fallback models
+
+---
+
+## Quick Start
+
+### One-command deployment recommended
 
 ```bash
 cd ~/family-hub
 ./deploy.sh
 ```
 
-部署脚本会自动：
+The deployment script will:
 
-1. 检查 Docker / Node.js 等依赖
-2. 获取服务器局域网 IP
-3. 生成或补全 `.env`
-4. 构建前端
-5. 启动 PostgreSQL、后端、前端容器
-6. 执行数据库迁移
-7. 输出局域网访问地址
+1. Check Docker / Node.js dependencies
+2. Detect the server LAN IP
+3. Generate or complete `.env`
+4. Build the frontend
+5. Start PostgreSQL, backend, and frontend containers
+6. Run database migrations
+7. Print the LAN access URL
 
-### 更新部署
+### Update deployment
 
 ```bash
 cd ~/family-hub
 ./deploy.sh --update
 ```
 
-更新流程会执行：
+The update flow will:
 
-- 备份数据库（若服务已运行）
-- 拉取最新代码
-- 重建前端
-- 先构建镜像，构建成功后再替换运行中的服务，避免构建卡住时中断线上服务
-- 执行数据库迁移
+- Back up the database if services are already running
+- Pull the latest code
+- Rebuild the frontend
+- Build images before replacing running services, so a stuck build does not take production down
+- Run migrations
 
-如果部署机器无法访问 Docker Hub 元数据、构建卡在 `python:3.11-slim`，可使用本地运行时镜像快速重建后端：
+If the deployment host cannot reach Docker Hub metadata and the backend build hangs on `python:3.11-slim`, use the local runtime-image rebuild path:
 
 ```bash
 BACKEND_DOCKERFILE=Dockerfile.local ./deploy.sh --update
 ```
 
-指定分支更新：
+Update from a specific branch:
 
 ```bash
 ./deploy.sh --update --branch feature/family-hub-purple-auto-accounting-v2-20260510
@@ -248,25 +244,25 @@ BACKEND_DOCKERFILE=Dockerfile.local ./deploy.sh --update
 
 ---
 
-## 手动部署
+## Manual Deployment
 
-### 1. 准备私有运行配置
+### 1. Prepare private runtime configuration
 
-公开仓库只保留脱敏的 example env 文件用于说明配置方式。请在部署机器本地从 example 复制生成真实 `.env`，填入私有值，并确保真实 `.env` 永远不要提交到 Git。最少需要配置以下项目：
+The public repository only ships sanitized example env files so users can see how to configure the app. Copy an example locally on the deployment machine, create the real `.env`, fill in private values, and never commit the real `.env` to Git. At minimum, configure:
 
-- `DB_PASSWORD`：PostgreSQL 强密码。
-- `JWT_SECRET_KEY`：随机长密钥。
-- `CORS_ORIGINS`：允许访问前端/API 的域名或局域网地址。
+- `DB_PASSWORD`: strong PostgreSQL password.
+- `JWT_SECRET_KEY`: long random secret.
+- `CORS_ORIGINS`: allowed frontend/API origins, including LAN hosts if needed.
 
-可选配置：
+Optional configuration:
 
-- `OPENROUTER_API_KEY` / `AI_AGENT_MODEL`：AI Agent 使用。
-- `ACCOUNTING_OPENROUTER_API_KEY` / `ACCOUNTING_AI_MODEL`：自动记账分类使用，建议与 AI Agent key 分开。
-- 邮件自动待办相关同步频率和扫描数量配置：仅影响 IMAP 邮件转待办。
-- 银行聚合服务凭证：只允许放在部署机器私有 `.env` 或平台 Secret 中。Plaid Client ID、Production secret、access token 等都不能写入 README、代码、提交历史或公开仓库。
+- `OPENROUTER_API_KEY` / `AI_AGENT_MODEL`: AI Agent support.
+- `ACCOUNTING_OPENROUTER_API_KEY` / `ACCOUNTING_AI_MODEL`: automated accounting classification; keep it separate from the AI Agent key when possible.
+- Email-to-todo sync limits and scan settings: controls IMAP-to-todo automation.
+- Bank aggregator credentials: keep them only in a private deployment `.env` or platform secret store. Plaid Client ID, Production secret, access tokens, and similar credentials must never be written into README examples, source code, git history, or the public repository.
 
 
-### 2. 构建前端
+### 2. Build the frontend
 
 ```bash
 cd frontend
@@ -275,19 +271,19 @@ npm run build
 cd ..
 ```
 
-### 3. 启动服务
+### 3. Start services
 
 ```bash
 docker compose -f docker-compose.prod.yml up -d --build
 ```
 
-### 4. 执行迁移
+### 4. Run migrations
 
 ```bash
 docker compose -f docker-compose.prod.yml exec backend alembic upgrade head
 ```
 
-### 5. 健康检查
+### 5. Health checks
 
 ```bash
 curl http://localhost:8000/health
@@ -296,9 +292,9 @@ curl http://localhost/
 
 ---
 
-## 本地开发
+## Local Development
 
-### 后端
+### Backend
 
 ```bash
 cd backend
@@ -308,7 +304,7 @@ pip install -r requirements.txt
 uvicorn app.main:socket_app --reload
 ```
 
-### 前端
+### Frontend
 
 ```bash
 cd frontend
@@ -316,7 +312,7 @@ npm install
 npm run dev
 ```
 
-常用检查：
+Common checks:
 
 ```bash
 cd frontend
@@ -330,85 +326,82 @@ pytest
 
 ---
 
-## 数据与安全建议
+## Data and Security Notes
 
-- 请务必在部署机器私有 `.env` 中设置数据库密码与 JWT 密钥。
-- 不要把任何 env 类型文件、数据库备份、上传文件目录提交到公开仓库。
-- Plaid Client ID、Production secret、access token 等银行聚合服务凭证只应存在于私有部署环境或 Secret 管理器中，不能写入公开仓库、README 示例值或 issue/PR 评论。
-- 建议只在家庭局域网、VPN、Tailscale 或可信反代后暴露服务。
-- AI Agent 的敏感写入必须经过确认接口，不应绕过权限与确认流程。
-- 账单导入会保存原始行数据用于预览和追踪，请只在可信环境部署。
+- Always set the database password and JWT secret in the deployment machine's private `.env`.
+- Do not commit any env-style files, database backups, or uploaded files to a public repository.
+- Plaid Client ID, Production secret, access tokens, and other bank-aggregator credentials must live only in private deployment config or a secret manager; never include them in public README examples, source code, issues, or PR comments.
+- Prefer exposing the service only over a trusted LAN, VPN, Tailscale, or a trusted reverse proxy.
+- Sensitive AI Agent writes must go through the confirmation flow and should not bypass authorization checks.
+- Bill import stores raw row data for review and traceability, so deploy only in a trusted environment.
 
 ---
 
-## 项目结构
+## Project Structure
 
 ```text
 family-hub/
-├── backend/                 # FastAPI 后端
+├── backend/                 # FastAPI backend
 │   ├── app/
-│   │   ├── models/          # SQLAlchemy 模型
-│   │   ├── routers/         # API 路由
-│   │   ├── schemas/         # Pydantic Schema
-│   │   └── utils/           # 工具与种子数据
-│   └── migrations/          # Alembic 数据库迁移
-├── frontend/                # Vue 3 前端
+│   │   ├── models/          # SQLAlchemy models
+│   │   ├── routers/         # API routes
+│   │   ├── schemas/         # Pydantic schemas
+│   │   └── utils/           # Utilities and seed data
+│   └── migrations/          # Alembic migrations
+├── frontend/                # Vue 3 frontend
 │   ├── src/
-│   │   ├── pages/           # 页面
-│   │   ├── stores/          # Pinia 状态
-│   │   ├── utils/           # API 与工具
-│   │   └── types/           # TypeScript 类型
+│   │   ├── pages/           # Pages
+│   │   ├── stores/          # Pinia stores
+│   │   ├── utils/           # API and helpers
+│   │   └── types/           # TypeScript types
 │   └── public/
-├── docker-compose.prod.yml  # 生产部署编排
-├── deploy.sh                # 部署脚本
-├── README.md                # 中文说明
+├── docker-compose.prod.yml  # Production compose file
+├── deploy.sh                # Deployment script
+├── README.md                # Chinese documentation
 └── README_EN.md             # English documentation
 ```
 
 ---
 
-## 版本记录
+## Changelog
 
 ### v2.10.0
 
-- AI 记账任务 1+2：新增 Plaid / Finicity / Teller Provider 接入壳与配置状态接口，真实银行凭证缺失时显式阻断，不回退到 Demo 数据。
-- 修复家庭成员同步账户归属：连接唯一性改为 `family + owner_user + provider + external_account_id`，避免多个用户显示/复用同一个账户。
-- 管理员 AI 记账面板重构：新增概览指标、Provider 准备状态、成员搜索、状态筛选、账户归属/配置来源/指纹展示与删除确认。
-- 管理员可继续代配置、启停、删除成员同步账户；删除为软删除，保留历史同步日志与已导入支出。
+- Accounting AI tasks 1+2: added Plaid / Finicity / Teller provider shells and configuration status APIs; missing real-bank credentials now fail explicitly instead of falling back to demo data.
+- Fixed household sync account ownership: connection uniqueness is now `family + owner_user + provider + external_account_id`, preventing multiple users from displaying or reusing the same account.
+- Reworked the admin AI accounting panel with overview metrics, provider readiness, member search, status filters, account ownership, configuration source, fingerprint display, and delete confirmation.
+- Admins can still configure, enable/disable, and delete member sync accounts on behalf of users; deletion is soft and preserves sync logs and imported expenses.
 
 ### v2.9.0
 
-- 新增用户自助/管理员代配置模型：普通用户只管理自己的同步账户，管理员后台可查看并帮助每个成员配置/启停/删除 AI 记账同步账户。
-- 新增同步日志前端可视化：展示最近同步状态、拉取/新增/重复/错误数量与历史记录。
-- 完成同步架构打底：Provider 抽象、同步日志、账户停用/软删除、重复同步 no-op。
-- 重复同步不会再生成冗余批次/行；没有新交易时返回空批次并记录日志。
-- 新增最近导入/同步批次删除功能，可清理重复或测试导入；已有正式入账记录的批次会被保护，需先删除对应支出。
-- 完成自动记账阶段 2 同步试运行 MVP：Demo 银行/卡账户、立即同步、同步交易进入待确认账单。
-- 新增同步账户模型、迁移与 API，后续可接 Plaid/Finicity 等真实聚合服务。
-- 同步交易指纹按 provider/account 作用域计算，降低跨账户 external_id 碰撞风险。
-- 保留并完善自动记账阶段 1.5：待确认账单、家庭商户规则与 AI 分类建议。
-- 记账页新增“待确认账单”标签，导入预览与确认入账合入主流程。
-- 高置信度记录默认勾选但不自动入账；疑似重复项默认禁止，支持显式强制入账。
-- 新增家庭商户规则表，可学习、编辑或关闭商户分类/付款人规则。
-- 新增自动记账专用 OpenRouter 配置：`ACCOUNTING_OPENROUTER_API_KEY` / `ACCOUNTING_AI_MODEL`。
+- Added user-owned sync configuration and admin-assisted setup: regular users manage their own accounts; admins can view, configure, enable/disable, and delete member sync accounts.
+- Added frontend sync log visibility with latest status, fetched/new/duplicate/error counts, and recent history.
+- Added sync architecture groundwork: provider abstraction, sync logs, account disable/soft-delete, and no-op repeated syncs.
+- Repeated syncs no longer create redundant batches/rows; no-new-transaction runs return a null batch and create a log.
+- Added deletion for recent unconfirmed import/sync batches, with protection for batches that already created real expenses.
+- Added rollback for imported batches: only expenses linked to the batch are removed; manual expenses are preserved.
+- Added Demo bank/card sync MVP for auto-accounting stage 2.
+- Added sync connection model, migration, and API.
+- Synced transactions now flow into pending review and reuse duplicate blocking, merchant rules, and AI/category suggestions.
+- Scoped synced transaction fingerprints by provider/account to avoid external ID collisions.
 
 ### v2.5.0
 
-- 重新设计紫色梦幻系列主题。
-- 完成自动记账第一阶段：账单导入中心。
-- 新增导入批次与导入行模型。
-- 新增 CSV / XLSX / OFX / QFX 账单解析。
-- 新增导入预览、重复提示、错误行提示、分类/成员建议。
-- 优化导入与导出相关页面体验。
-- 新增英文 README：`README_EN.md`。
+- Redesigned the Purple Dream theme series.
+- Completed auto-accounting stage 1: Bill Import Center.
+- Added import batch and import row models.
+- Added CSV / XLSX / OFX / QFX statement parsing.
+- Added import review, duplicate hints, error-row hints, and category/member suggestions.
+- Improved import and export page UX.
+- Added this English README: `README_EN.md`.
 
 ### v2.4.0
 
-- 增强头像、财务导出与 AI 权限确认能力。
+- Improved avatars, finance exports, and AI permission confirmation.
 
-### v2.3.0 及更早
+### v2.3.0 and earlier
 
-- 家庭协作、记账、家务、商城、旅行预算、AI Agent 等核心模块迭代。
+- Iterated on household collaboration, finance, chores, shop, trip budgets, and AI Agent core modules.
 
 ---
 

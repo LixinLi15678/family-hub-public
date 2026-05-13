@@ -297,7 +297,7 @@ async def purchase_product(
     if not current_user.family_id:
         raise_not_in_family()
     
-    # Step 2: Get and validate product (使用 FOR UPDATE 锁定行，防止并发问题)
+    # Public release comment: see implementation details.
     result = await db.execute(
         select(PointProduct)
         .options(selectinload(PointProduct.created_by_user))
@@ -347,9 +347,9 @@ async def purchase_product(
     
     # Step 5: Execute purchase transaction (all or nothing)
     try:
-        # 如果有限库存，使用原子更新确保库存扣减正确
+        # Public release comment: see implementation details.
         if product.stock is not None:
-            # 使用条件更新，确保库存充足
+            # Public release comment: see implementation details.
             result = await db.execute(
                 update(PointProduct)
                 .where(
@@ -359,7 +359,7 @@ async def purchase_product(
                 .values(stock=PointProduct.stock - 1)
             )
             if result.rowcount == 0:
-                # 库存不足
+                # Public release comment: see implementation details.
                 raise_out_of_stock()
         
         # Deduct points from user

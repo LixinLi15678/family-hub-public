@@ -25,7 +25,7 @@ const uiStore = useUIStore()
 const { familyMembers } = storeToRefs(userStore)
 const { chores, isLoading } = storeToRefs(choreStore)
 
-// Form state - 使用后端字段名
+// Public release comment: see implementation details.
 const name = ref('')
 const description = ref('')
 const pointsReward = ref(10)
@@ -49,7 +49,7 @@ const recurrenceOptions = [
   { value: 'monthly', label: '每月', icon: '🗓️' },
 ]
 
-// Weekday options for weekly repeat (0=周日, 6=周六)
+// Public release comment: see implementation details.
 const weekdays = [
   { value: 0, label: '日' },
   { value: 1, label: '一' },
@@ -125,7 +125,7 @@ async function handleSubmit() {
     name: name.value.trim(),
     description: description.value.trim(),
     points_reward: pointsReward.value,
-    // 兼容后端单选字段，前端多选后若只选一人则传该 ID，未选传 null 清空
+    // Public release comment: see implementation details.
     assigned_to: assignedTo.value.length === 1 ? assignedTo.value[0] : null,
     due_date: dueDate.value || null,
     recurrence: recurrence.value,

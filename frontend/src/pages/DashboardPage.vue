@@ -61,7 +61,7 @@ onMounted(async () => {
 })
 
 onActivated(async () => {
-  // 组件被 keep-alive 时返回也要刷新当月数据
+  // Public release comment: see implementation details.
   await loadCurrentMonth()
 })
 

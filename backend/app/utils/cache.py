@@ -29,7 +29,7 @@ class SimpleCache:
             
             entry = self._cache[key]
             if entry["expires_at"] < datetime.utcnow():
-                # 已过期，删除并返回 None
+                # Public release comment: see implementation details.
                 del self._cache[key]
                 return None
             
@@ -92,7 +92,7 @@ class SimpleCache:
             return len(keys_to_delete)
 
 
-# 全局缓存实例
+# Public release comment: see implementation details.
 cache = SimpleCache()
 
 

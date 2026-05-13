@@ -1,10 +1,10 @@
 // ========================================
 // Kawaii Family Hub - Design System
-// 治愈系家庭管理应用设计系统
+// Public release comment: see implementation details.
 // ========================================
 
 // ----------------------------------------
-// 主色调 - Light Mode
+// Public release comment: see implementation details.
 // ----------------------------------------
 $primary: #FFB5BA;          // 蜜桃粉 - 主按钮、重点强调、Tab选中
 $primary-light: #FFD4D8;    // 浅蜜桃 - 按钮hover、轻量强调
@@ -12,7 +12,7 @@ $primary-lighter: #FFF0F1;  // 淡蜜桃 - 背景高亮、选中态
 $primary-dark: #FF9AA2;     // 深蜜桃 - 按钮active
 
 // ----------------------------------------
-// 辅助色
+// Public release comment: see implementation details.
 // ----------------------------------------
 $cream: #FFF5E6;            // 奶油米 - 页面背景
 $cream-light: #FFFDF9;      // 米白色 - 卡片背景
@@ -21,7 +21,7 @@ $lavender: #E8DFF5;         // 薰衣草 - 分类标签、徽章背景
 $coral: #FF7F6B;            // 珊瑚橙 - 警告、通知、未完成
 
 // ----------------------------------------
-// 文字颜色
+// Public release comment: see implementation details.
 // ----------------------------------------
 $text-primary: #5D4037;     // 巧克力棕 - 主文字
 $text-secondary: #8D6E63;   // 可可棕 - 次要文字
@@ -29,7 +29,7 @@ $text-light: #BCAAA4;       // 奶茶棕 - 占位符、禁用态
 $text-white: #FFFFFF;       // 纯白 - 按钮文字(深色背景)
 
 // ----------------------------------------
-// 语义色
+// Public release comment: see implementation details.
 // ----------------------------------------
 $success: #7CB342;          // 成功
 $warning: #FFA726;          // 警告
@@ -37,7 +37,7 @@ $error: #EF5350;            // 错误
 $info: #42A5F5;             // 信息
 
 // ----------------------------------------
-// 数据可视化配色
+// Public release comment: see implementation details.
 // ----------------------------------------
 $chart-coral: #fd7f6f;      // 珊瑚红 - 餐饮、外食
 $chart-sky: #7eb0d5;        // 天空蓝 - 交通、通信
@@ -56,7 +56,7 @@ $chart-colors: (
 );
 
 // ----------------------------------------
-// 深色模式
+// Public release comment: see implementation details.
 // ----------------------------------------
 $dark-bg: #1E1E1E;          // 页面背景
 $dark-card: #2D2D2D;        // 卡片背景
@@ -66,13 +66,13 @@ $dark-text-secondary: #BDBDBD;  // 次要
 $dark-text-disabled: #757575;   // 禁用
 
 // ----------------------------------------
-// 字体系统
+// Public release comment: see implementation details.
 // ----------------------------------------
 $font-cn-title: 'Zen Maru Gothic', 'Noto Sans SC', sans-serif;
 $font-cn-body: 'Zen Maru Gothic', 'Noto Sans SC', sans-serif;
 $font-en: 'Nunito', 'SF Pro Rounded', sans-serif;
 
-// 字号规范
+// Public release comment: see implementation details.
 $font-size-display: 32px;   // 大数字展示(钻石、金额)
 $font-size-h1: 24px;        // 页面标题
 $font-size-h2: 20px;        // 卡片标题
@@ -81,7 +81,7 @@ $font-size-body: 16px;      // 正文
 $font-size-small: 14px;     // 辅助文字
 $font-size-caption: 12px;   // 标签、时间戳
 
-// 行高
+// Public release comment: see implementation details.
 $line-height-display: 40px;
 $line-height-h1: 32px;
 $line-height-h2: 28px;
@@ -90,13 +90,13 @@ $line-height-body: 24px;
 $line-height-small: 20px;
 $line-height-caption: 16px;
 
-// 字重
+// Public release comment: see implementation details.
 $font-weight-regular: 400;
 $font-weight-medium: 500;
 $font-weight-bold: 700;
 
 // ----------------------------------------
-// 间距系统 (8px基准)
+// Public release comment: see implementation details.
 // ----------------------------------------
 $spacing-xs: 4px;           // 紧凑间距
 $spacing-sm: 8px;           // 小间距
@@ -107,7 +107,7 @@ $spacing-2xl: 32px;         // 区块间距
 $spacing-3xl: 48px;         // 页面边距
 
 // ----------------------------------------
-// 圆角规范
+// Public release comment: see implementation details.
 // ----------------------------------------
 $radius-xs: 4px;            // 标签、徽章
 $radius-sm: 8px;            // 按钮、输入框
@@ -118,20 +118,20 @@ $radius-pill: 50px;         // 胶囊形状
 $radius-circle: 50%;        // 圆形: 头像、图标背景
 
 // ----------------------------------------
-// 阴影规范
+// Public release comment: see implementation details.
 // ----------------------------------------
 $shadow-sm: 0 1px 2px rgba(93, 64, 55, 0.05);
 $shadow-md: 0 4px 8px rgba(93, 64, 55, 0.08);
 $shadow-lg: 0 8px 24px rgba(93, 64, 55, 0.12);
 $shadow-xl: 0 16px 48px rgba(93, 64, 55, 0.16);
 
-// 深色模式阴影
+// Public release comment: see implementation details.
 $shadow-dark-sm: 0 1px 2px rgba(0, 0, 0, 0.2);
 $shadow-dark-md: 0 4px 8px rgba(0, 0, 0, 0.3);
 $shadow-dark-lg: 0 8px 24px rgba(0, 0, 0, 0.4);
 
 // ----------------------------------------
-// 过渡动画
+// Public release comment: see implementation details.
 // ----------------------------------------
 $transition-fast: 200ms;
 $transition-normal: 300ms;
@@ -143,7 +143,7 @@ $ease-out: cubic-bezier(0, 0, 0.2, 1);
 $ease-in: cubic-bezier(0.4, 0, 1, 1);
 
 // ----------------------------------------
-// 响应式断点
+// Public release comment: see implementation details.
 // ----------------------------------------
 $breakpoint-mobile: 480px;
 $breakpoint-tablet: 768px;
@@ -151,7 +151,7 @@ $breakpoint-desktop: 1024px;
 $breakpoint-wide: 1280px;
 
 // ----------------------------------------
-// Z-index 层级
+// Public release comment: see implementation details.
 // ----------------------------------------
 $z-index-dropdown: 100;
 $z-index-sticky: 200;
@@ -162,7 +162,7 @@ $z-index-tooltip: 600;
 $z-index-toast: 700;
 
 // ----------------------------------------
-// 组件尺寸
+// Public release comment: see implementation details.
 // ----------------------------------------
 $header-height: 64px;
 $sidebar-width: 240px;

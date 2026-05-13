@@ -310,7 +310,7 @@ export const useExpenseStore = defineStore('expense', () => {
       if (!(newExpense as any).allocation_source_id) {
         expenses.value.unshift(newExpense)
       }
-      // 后台刷新列表与统计，不阻塞新增完成
+      // Public release comment: see implementation details.
       refreshExpenseSummaries().catch(() => {})
       userStore.refreshCurrentUserProfile().catch(() => {})
       return newExpense
@@ -409,7 +409,7 @@ export const useExpenseStore = defineStore('expense', () => {
       currency_id: (expense as any).currency_id || defaultCurrency.value?.id || 1,
       category_id: expense.category_id,
       description: expense.description,
-      // 复制时默认日期为今天，便于快速录入类似消费
+      // Public release comment: see implementation details.
       expense_date: today,
       is_big_expense: expense.is_big_expense,
     })
@@ -582,7 +582,7 @@ export const useExpenseStore = defineStore('expense', () => {
 
       categories.value = Array.isArray(data) ? data.map((c: any) => normalize(c)) : []
 
-      // 如果没有分类，自动使用默认建议创建一批
+      // Public release comment: see implementation details.
       if (categories.value.length === 0) {
         try {
           const sugRes = await familyApi.getCategorySuggestions()
@@ -596,7 +596,7 @@ export const useExpenseStore = defineStore('expense', () => {
               sort_order: i,
             })
           }
-          // 重新获取
+          // Public release comment: see implementation details.
           const refetch = await expenseApi.getCategories()
           const refData = refetch.data.data || refetch.data || []
           categories.value = Array.isArray(refData) ? refData.map((c: any) => normalize(c)) : []
@@ -704,7 +704,7 @@ export const useExpenseStore = defineStore('expense', () => {
       } as ExpenseStats
     } catch (err: any) {
       console.error('Failed to fetch stats:', err)
-      // Provide empty state instead of leaving undefined so UI can show“暂无数据”
+      // Public release comment: see implementation details.
       stats.value = {
         total: 0,
         by_category: [],

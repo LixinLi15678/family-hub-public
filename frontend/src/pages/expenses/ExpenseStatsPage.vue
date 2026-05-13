@@ -167,7 +167,7 @@ const categoryChartData = computed(() => {
   }
 })
 
-// Level chart data (固定/补充/非必要)
+// Public release comment: see implementation details.
 const levelChartData = computed(() => {
   if (!monthlyOverview.value) {
     return {
@@ -205,7 +205,7 @@ const levelChartData = computed(() => {
   }
 })
 
-// Monthly trend data (last 6 months) - 使用真实数据
+// Public release comment: see implementation details.
 const trendChartData = computed(() => {
   if (!trendData.value.length) {
     return {
@@ -401,7 +401,7 @@ async function fetchTrendData() {
     trendData.value = response.data.data
   } catch (err) {
     console.error('获取趋势数据失败:', err)
-    // 保留空数组，图表会显示无数据状态
+    // Public release comment: see implementation details.
     trendData.value = []
   } finally {
     isTrendLoading.value = false

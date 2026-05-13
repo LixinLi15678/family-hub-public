@@ -62,7 +62,7 @@ export const useUserStore = defineStore('user', () => {
   // ----------------------------------------
   // Getters
   // ----------------------------------------
-  // 认证就绪且拿到用户数据才视为已登录，避免 token 失效导致页面空白
+  // Public release comment: see implementation details.
   const isAuthenticated = computed(() => authReady.value && !!user.value && !!getToken())
 
   const currentMember = computed(() => {

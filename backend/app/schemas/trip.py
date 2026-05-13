@@ -15,7 +15,7 @@ class TripCreate(BaseModel):
     end_date: Optional[date] = None
     total_budget: Optional[float] = Field(None, ge=0)
     currency_id: Optional[int] = None
-    # 兼容前端传入的 currency 字段（币种代码）
+    # Public release comment: see implementation details.
     currency_code: Optional[str] = Field(None, alias="currency")
 
     model_config = ConfigDict(populate_by_name=True)
@@ -29,7 +29,7 @@ class TripUpdate(BaseModel):
     end_date: Optional[date] = None
     total_budget: Optional[float] = Field(None, ge=0)
     currency_id: Optional[int] = None
-    # 兼容前端传入的 currency 字段（币种代码）
+    # Public release comment: see implementation details.
     currency_code: Optional[str] = Field(None, alias="currency")
     status: Optional[str] = Field(None, pattern="^(planned|active|completed)$")
 

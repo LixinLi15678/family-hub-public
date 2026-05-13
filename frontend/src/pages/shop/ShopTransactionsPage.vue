@@ -67,12 +67,12 @@ onMounted(async () => {
   await shopStore.fetchTransactions();
 });
 
-// 后端通过 amount 正负判断收支
+// Public release comment: see implementation details.
 function getTransactionIcon(amount: number) {
   return amount > 0 ? ArrowUpRight : ArrowDownRight;
 }
 
-// 后端 type 就是 source
+// Public release comment: see implementation details.
 function getTypeLabel(type: string): string {
   const labels: Record<string, string> = {
     chore: "完成家务",

@@ -66,14 +66,14 @@ async def get_todos(
         if completed_to:
             query = query.where(Todo.completed_at < datetime.combine(completed_to + timedelta(days=1), time.min))
 
-        # 最近完成优先
+        # Public release comment: see implementation details.
         query = query.order_by(
             Todo.completed_at.is_(None),
             Todo.completed_at.desc(),
             Todo.created_at.desc(),
         )
     else:
-        # 有截止日期的优先，随后按截止日近到远，再按创建时间
+        # Public release comment: see implementation details.
         query = query.order_by(Todo.due_date.is_(None), Todo.due_date, Todo.created_at.desc())
 
     if limit is not None:

@@ -22,7 +22,7 @@ from app.models.family import Family
 async def check_consistency():
     """检查所有家庭的大额开销结余池数据一致性"""
     async with AsyncSession(engine) as session:
-        # 获取所有家庭
+        # Public release comment: see implementation details.
         families_result = await session.execute(select(Family))
         families = families_result.scalars().all()
 
@@ -37,14 +37,14 @@ async def check_consistency():
         for idx, family in enumerate(families, 1):
             print(f"[{idx}/{total_families}] 检查家庭: {family.name} (ID: {family.id})")
 
-            # 计算累计预留
+            # Public release comment: see implementation details.
             total_reserved_result = await session.execute(
                 select(func.coalesce(func.sum(Income.big_expense_reserved), 0))
                 .where(Income.family_id == family.id)
             )
             total_reserved = float(total_reserved_result.scalar() or 0)
 
-            # 计算累计大额开销支出
+            # Public release comment: see implementation details.
             total_spent_result = await session.execute(
                 select(func.coalesce(func.sum(Expense.amount), 0))
                 .where(
@@ -54,14 +54,14 @@ async def check_consistency():
             )
             total_spent = float(total_spent_result.scalar() or 0)
 
-            # 计算实际结余
+            # Public release comment: see implementation details.
             actual_balance = total_reserved - total_spent
 
             print(f"  ✓ 累计预留: {total_reserved:,.2f}")
             print(f"  ✓ 累计支出: {total_spent:,.2f}")
             print(f"  ✓ 实际结余: {actual_balance:,.2f}")
 
-            # 检查是否透支
+            # Public release comment: see implementation details.
             if actual_balance < 0:
                 print(f"  ⚠️  警告: 结余池透支 {abs(actual_balance):,.2f}")
                 inconsistent_families.append({
@@ -70,7 +70,7 @@ async def check_consistency():
                     'reason': '透支'
                 })
 
-            # 验证各月度预留总和
+            # Public release comment: see implementation details.
             incomes_result = await session.execute(
                 select(Income).where(Income.family_id == family.id)
             )
@@ -90,7 +90,7 @@ async def check_consistency():
 
             print()
 
-        # 总结报告
+        # Public release comment: see implementation details.
         print("=" * 80)
         print("检查完成")
         print("=" * 80)
@@ -114,7 +114,7 @@ async def check_consistency():
 async def fix_inconsistencies():
     """修复数据不一致（预留功能）"""
     print("修复功能尚未实现，请手动检查和修复")
-    # TODO: 实现自动修复逻辑
+    # Public release comment: see implementation details.
     pass
 
 

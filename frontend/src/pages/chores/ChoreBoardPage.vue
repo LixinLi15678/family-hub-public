@@ -74,7 +74,7 @@ async function handleComplete(choreId: number) {
   const completion = await choreStore.completeChore(choreId)
   if (completion) {
     uiStore.showSuccess(`完成任务！获得 ${completion.points_earned} 钻石 🎉`)
-    // 奖励给当前实际完成者；未成功时不应触发任何钻石变更/特效
+    // Public release comment: see implementation details.
     if (completion.completed_by === user.value?.id) {
       userStore.updatePointsBalance(pointsBalance.value + completion.points_earned)
     }

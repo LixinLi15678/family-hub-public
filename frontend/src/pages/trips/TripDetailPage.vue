@@ -347,7 +347,7 @@ function getPayerName(userId?: number) {
 }
 
 function openAddExpenseModal(budgetId?: number, category?: string) {
-  // Bug #5: 使用 budget_id
+  // Public release comment: see implementation details.
   const defaultBudget = budgets.value[0]
   expenseCurrency.value = tripCurrencyCode.value
   expenseForm.value = {
@@ -366,7 +366,7 @@ async function handleAddExpense() {
   
   isAddingExpense.value = true
   
-  // Bug #5: 使用 budget_id 而非 category
+  // Public release comment: see implementation details.
   const expenseCurrencyCode = expenseForm.value.currency_code || expenseCurrency.value || tripCurrencyCode.value
   const matchedCurrency = currencies.value.find(c => c.code === expenseCurrencyCode)
   const data: CreateTripExpense = {
