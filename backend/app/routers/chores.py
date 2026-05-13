@@ -288,14 +288,14 @@ async def complete_chore(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Chore is not active")
     
     # Determine who receives points:
-    # - 指派任务由谁点击完成，奖励就记给谁
-    # - 但同一周期内仍然只能完成一次，避免重复领取
+    # Public release comment: see implementation details.
+    # Public release comment: see implementation details.
     award_user = current_user
     if chore.assigned_to is not None and chore.assigned_user:
         # Ensure assigned user relationship stays available in response payloads
         _ = chore.assigned_user.id
     
-    # 防重复提交：检查当前周期内是否已完成过
+    # Public release comment: see implementation details.
     today = date.today()
     window_start = recurrence_window_start(chore, today)
 
@@ -408,7 +408,7 @@ async def get_chore_history(
     if user_id:
         base_query = base_query.where(ChoreCompletion.completed_by == user_id)
     
-    # 日期筛选
+    # Public release comment: see implementation details.
     if start_date:
         base_query = base_query.where(func.date(ChoreCompletion.completed_at) >= start_date)
     if end_date:
@@ -434,7 +434,7 @@ async def get_chore_history(
     if user_id:
         query = query.where(ChoreCompletion.completed_by == user_id)
     
-    # 日期筛选 (与计数查询保持一致)
+    # Public release comment: see implementation details.
     if start_date:
         query = query.where(func.date(ChoreCompletion.completed_at) >= start_date)
     if end_date:

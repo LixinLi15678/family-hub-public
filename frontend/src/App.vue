@@ -44,7 +44,7 @@ onBeforeUnmount(() => {
   document.removeEventListener('click', handlePurpleDreamClick)
 })
 
-// 登录后连接Socket，登出后断开
+// Public release comment: see implementation details.
 watch(() => userStore.isAuthenticated, (isAuth) => {
   if (isAuth) {
     connect()
@@ -63,14 +63,14 @@ watch(() => userStore.user?.active_theme_key, (themeKey) => {
   uiStore.setAppTheme(themeKey || 'classic', false)
 })
 
-// 监听路由变化，强制刷新需要的页面数据
+// Public release comment: see implementation details.
 watch(() => route.path, async (newPath) => {
   await applyRuntimeTranslations()
   if (!userStore.isAuthenticated) return
 
   await nextTick()
 
-  // 需要强制刷新的页面
+  // Public release comment: see implementation details.
   const needsRefresh = [
     '/expenses/add',
     '/expenses/income',
@@ -81,10 +81,10 @@ watch(() => route.path, async (newPath) => {
   if (needsRefresh.includes(newPath)) {
     console.log('[App] Force refreshing data for:', newPath)
 
-    // 确保基础数据已加载
+    // Public release comment: see implementation details.
     await expenseStore.initialize()
 
-    // 确保家庭成员数据已加载
+    // Public release comment: see implementation details.
     if (!userStore.familyMembers.length) {
       await userStore.fetchFamily()
       await userStore.fetchFamilyMembers()

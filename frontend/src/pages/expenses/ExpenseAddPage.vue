@@ -229,7 +229,7 @@ function findCategoryById(id: number | null | undefined) {
 async function initForm() {
   isInitializing.value = true
   try {
-    // 确保已登录
+    // Public release comment: see implementation details.
     if (!userStore.isAuthenticated) {
       const ok = await userStore.checkAuth()
       if (!ok) {
@@ -240,7 +240,7 @@ async function initForm() {
 
     await expenseStore.initialize()
 
-    // 恢复上次选择
+    // Public release comment: see implementation details.
     const savedDate = localStorage.getItem(LAST_DATE_KEY)
     const savedCatId = Number(localStorage.getItem(LAST_CATEGORY_KEY) || '')
     if (savedDate) {
@@ -251,13 +251,13 @@ async function initForm() {
       selectedCategory.value = maybeCat
     }
 
-    // 确保用户/家庭/成员信息完整
+    // Public release comment: see implementation details.
     if (!familyMembers.value.length) {
       await userStore.fetchFamily()
       await userStore.fetchFamilyMembers()
     }
 
-    // 处理预填参数（旅行一键记账）
+    // Public release comment: see implementation details.
     const queryPrefillAmount = route.query.amount
     const queryPrefillCurrency = route.query.currency as string | undefined
     const queryPrefillDate = route.query.date as string | undefined
@@ -277,7 +277,7 @@ async function initForm() {
       paidBy.value = user.value.id
     }
 
-    // 预选分类（大额-旅游）
+    // Public release comment: see implementation details.
     if (queryPrefillCategory) {
       const findByName = (list: ExpenseCategory[]): ExpenseCategory | null => {
         for (const cat of list) {
@@ -311,7 +311,7 @@ onMounted(() => {
   initForm()
 })
 
-// 用户信息延迟加载时，自动设置默认付款人
+// Public release comment: see implementation details.
 watch(
   () => user.value?.id,
   (uid) => {
@@ -321,7 +321,7 @@ watch(
   }
 )
 
-// 当分类加载完后，如果需要自动选择上次使用的分类
+// Public release comment: see implementation details.
 watch(
   () => categories.value.length,
   (len) => {
@@ -589,7 +589,7 @@ async function handleSubmit() {
   isSubmitting.value = false
   
   if (success) {
-    // 记住本次分类与日期
+    // Public release comment: see implementation details.
     localStorage.setItem(LAST_CATEGORY_KEY, String(selectedCategory.value?.id || ''))
     localStorage.setItem(LAST_DATE_KEY, date.value)
 

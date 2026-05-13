@@ -257,12 +257,12 @@ router.beforeEach(async (to, from, next) => {
   if (requiresAuth) {
     const hasToken = !!getToken()
 
-    // 尝试恢复登录态（无论是否已有用户，只要有 token 都校验）
+    // Public release comment: see implementation details.
     if (hasToken) {
       await userStore.checkAuth()
     }
 
-    // 加载家庭和成员
+    // Public release comment: see implementation details.
     if (userStore.user?.family_id && (!userStore.family || userStore.familyMembers.length === 0)) {
       try {
         await userStore.fetchFamily()
@@ -279,7 +279,7 @@ router.beforeEach(async (to, from, next) => {
       })
     }
 
-    // 预先加载支出相关基础数据（幂等）
+    // Public release comment: see implementation details.
     await expenseStore.initialize()
   } else {
     // If user is already logged in, redirect from auth pages

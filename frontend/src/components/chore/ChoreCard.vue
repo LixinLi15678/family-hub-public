@@ -6,7 +6,7 @@ import Avatar from '@/components/common/Avatar.vue'
 import PinkDiamondIcon from '@/components/common/PinkDiamondIcon.vue'
 import { formatDate, toDateInputValue } from '@/utils/formatters'
 
-// 重复类型标签
+// Public release comment: see implementation details.
 function getRecurrenceLabel(recurrence?: string): string {
   const labels: Record<string, string> = {
     once: '单次',

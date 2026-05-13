@@ -36,7 +36,7 @@ DEFAULT_EXCHANGE_RATES = {
 # ============== Default Expense Categories ==============
 
 DEFAULT_EXPENSE_CATEGORIES = [
-    # 固定开销 - Fixed expenses
+    # Public release comment: see implementation details.
     {"name": "房租", "type": "fixed", "icon": "🏠", "sort_order": 1},
     {"name": "水电煤", "type": "fixed", "icon": "💡", "sort_order": 2},
     {"name": "网络/电话", "type": "fixed", "icon": "📱", "sort_order": 3},
@@ -44,7 +44,7 @@ DEFAULT_EXPENSE_CATEGORIES = [
     {"name": "养车", "type": "fixed", "icon": "🚗", "sort_order": 5},
     {"name": "伙食", "type": "fixed", "icon": "🍚", "sort_order": 6},
     
-    # 补充开销 - Supplementary expenses
+    # Public release comment: see implementation details.
     {"name": "外食", "type": "supplementary", "icon": "🍽️", "sort_order": 10},
     {"name": "交通", "type": "supplementary", "icon": "🚌", "sort_order": 11},
     {"name": "日用品", "type": "fixed", "icon": "🧻", "sort_order": 7},
@@ -55,7 +55,7 @@ DEFAULT_EXPENSE_CATEGORIES = [
     {"name": "服装", "type": "supplementary", "icon": "👕", "sort_order": 17},
     {"name": "奶茶小吃", "type": "supplementary", "icon": "🧋", "sort_order": 18},
     
-    # 非必要开销 - Optional expenses
+    # Public release comment: see implementation details.
     {"name": "娱乐", "type": "optional", "icon": "🎮", "sort_order": 20},
     {"name": "购物", "type": "optional", "icon": "🛍️", "sort_order": 21},
     {"name": "旅游", "type": "optional", "icon": "✈️", "sort_order": 22},
@@ -64,7 +64,7 @@ DEFAULT_EXPENSE_CATEGORIES = [
     {"name": "额外服装", "type": "optional", "icon": "🧥", "sort_order": 25},
     {"name": "互联网消费", "type": "optional", "icon": "💻", "sort_order": 26},
 
-    # 大额开销 - Big expense pool categories
+    # Public release comment: see implementation details.
     {"name": "大额开销", "type": "optional", "icon": "💰", "sort_order": 30, "is_big_expense": True},
     {"name": "大额-家电/数码", "type": "optional", "icon": "🖥️", "sort_order": 31, "is_big_expense": True},
     {"name": "大额-旅游/度假", "type": "optional", "icon": "🏖️", "sort_order": 32, "is_big_expense": True},

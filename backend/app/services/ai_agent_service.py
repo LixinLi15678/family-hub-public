@@ -55,25 +55,25 @@ def _load_agent_instructions() -> str:
 _CONTEXT_PROMPT_TEMPLATE = """\
 今天的日期:{today}
 
-## 当前发起用户
+# Public release comment: see implementation details.
 {current_user}
 
-## 当前 AI Agent 名字
+# Public release comment: see implementation details.
 {agent_name}
 
-## 当前家庭成员
+# Public release comment: see implementation details.
 {members}
 
-## 可用支出分类(请严格使用这些名称)
+# Public release comment: see implementation details.
 {categories}
 
-## 当前可用商品
+# Public release comment: see implementation details.
 {products}
 
-## 当前旅行
+# Public release comment: see implementation details.
 {trips}
 
-## 重要记忆与规则(必须遵守)
+# Public release comment: see implementation details.
 {memories}
 
 请结合上面的家庭上下文和系统说明决定是否输出动作块。

@@ -170,7 +170,7 @@ export function formatDate(
 }
 
 /**
- * Format relative time (e.g., "5分钟前", "昨天")
+  * Public release comment: see implementation details.
  */
 export function formatRelativeTime(date: Date, now: Date = new Date()): string {
   const diff = now.getTime() - date.getTime()
@@ -253,7 +253,7 @@ export function getCurrentMonthRange(): { start: string; end: string } {
   }
 }
 
-// 供表单使用的日期字符串（本地时区，避免前一天问题）
+// Public release comment: see implementation details.
 export function toDateInputValue(date: string | Date = new Date()): string {
   return formatDateInputValue(date)
 }
@@ -367,7 +367,7 @@ export function getTripStatusLabel(status: string): string {
 }
 
 /**
- * 计算旅行天数
+  * Public release comment: see implementation details.
  */
 export function calculateTripDays(startDate: string, endDate: string): number {
   const start = new Date(startDate)
@@ -377,7 +377,7 @@ export function calculateTripDays(startDate: string, endDate: string): number {
 }
 
 /**
- * 格式化旅行日期范围
+  * Public release comment: see implementation details.
  */
 export function formatTripDateRange(startDate: string, endDate: string): string {
   const days = calculateTripDays(startDate, endDate)
@@ -385,7 +385,7 @@ export function formatTripDateRange(startDate: string, endDate: string): string 
 }
 
 /**
- * 获取旅行状态颜色
+  * Public release comment: see implementation details.
  */
 export function getTripStatusColor(status: string): string {
   const colors: Record<string, string> = {

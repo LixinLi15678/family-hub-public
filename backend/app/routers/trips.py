@@ -927,7 +927,7 @@ async def split_trip_expenses(
             detail=f"分摊成员不存在或不在家庭中: {invalid_split_ids}",
         )
 
-    # Choose a category for generated settlement expenses (prefer '旅游', fallback to '其他')
+    # Public release comment: see implementation details.
     category_rows = await db.execute(
         select(ExpenseCategory).where(
             ExpenseCategory.family_id == current_user.family_id,

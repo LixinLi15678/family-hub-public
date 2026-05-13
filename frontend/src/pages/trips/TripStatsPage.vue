@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // ========================================
 // Kawaii Family Hub - Trip Stats Page
-// 旅行预算统计页面 - 预算 vs 实际支出对比
+// Public release comment: see implementation details.
 // ========================================
 
 import { ref, computed, onMounted, watch } from 'vue'
@@ -106,7 +106,7 @@ function buildStatsFromStore() {
   }
 }
 
-// 预算使用率饼图
+// Public release comment: see implementation details.
 const budgetPieData = computed(() => {
   if (!stats.value) return null
   
@@ -134,7 +134,7 @@ const budgetPieData = computed(() => {
   }
 })
 
-// 分类对比柱状图
+// Public release comment: see implementation details.
 const categoryBarData = computed(() => {
   if (!stats.value?.by_category?.length) return null
   
@@ -161,13 +161,13 @@ const categoryBarData = computed(() => {
   }
 })
 
-// 超支分类
+// Public release comment: see implementation details.
 const overBudgetCategories = computed(() => {
   if (!stats.value?.by_category) return []
   return stats.value.by_category.filter((c: any) => c.percentage_used > 100)
 })
 
-// 预算使用率
+// Public release comment: see implementation details.
 const budgetUsagePercentage = computed(() => {
   if (!stats.value || !stats.value.total_budget) return 0
   return Math.round((stats.value.total_spent / stats.value.total_budget) * 100)

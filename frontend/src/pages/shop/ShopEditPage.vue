@@ -21,7 +21,7 @@ const uiStore = useUIStore()
 
 const { products, isLoading } = storeToRefs(shopStore)
 
-// Form state - 使用后端字段名
+// Public release comment: see implementation details.
 const name = ref('')
 const description = ref('')
 const pointsPrice = ref(100)  // 后端字段名

@@ -104,13 +104,13 @@ async def check_family_consistency(
     family_id: int
 ) -> dict:
     """检查单个家庭的大额开销数据一致性"""
-    # 累计预留
+    # Public release comment: see implementation details.
     total_reserved = float(await db.scalar(
         select(func.coalesce(func.sum(Income.big_expense_reserved), 0))
         .where(Income.family_id == family_id)
     ) or 0)
 
-    # 累计支出
+    # Public release comment: see implementation details.
     total_spent = float(await db.scalar(
         select(func.coalesce(func.sum(Expense.amount), 0))
         .where(
@@ -119,10 +119,10 @@ async def check_family_consistency(
         )
     ) or 0)
 
-    # 实际结余
+    # Public release comment: see implementation details.
     actual_balance = total_reserved - total_spent
 
-    # 验证逐条求和
+    # Public release comment: see implementation details.
     incomes_result = await db.execute(
         select(Income).where(Income.family_id == family_id)
     )
@@ -191,10 +191,10 @@ async def get_big_expense_admin_summary(
     """
     ensure_family_admin(current_user)
 
-    # 一致性检查
+    # Public release comment: see implementation details.
     consistency = await check_family_consistency(db, current_user.family_id)
 
-    # 收入明细（最近10条）
+    # Public release comment: see implementation details.
     incomes_result = await db.execute(
         select(Income)
         .where(Income.family_id == current_user.family_id)
@@ -203,7 +203,7 @@ async def get_big_expense_admin_summary(
     )
     recent_incomes = incomes_result.scalars().all()
 
-    # 大额支出明细（最近10条）
+    # Public release comment: see implementation details.
     expenses_result = await db.execute(
         select(Expense)
         .where(

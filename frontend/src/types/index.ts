@@ -20,7 +20,7 @@ export interface User {
   updated_at: string
 }
 
-// 嵌套在其他对象中的用户简略信息
+// Public release comment: see implementation details.
 export interface UserBriefResponse {
   id: number
   username: string
@@ -425,7 +425,7 @@ export interface ExchangeRate {
 // ----------------------------------------
 // Chore Types
 // ----------------------------------------
-// 后端使用 'once' | 'daily' | 'weekly' | 'monthly'
+// Public release comment: see implementation details.
 export type RecurrenceType = 'once' | 'daily' | 'weekly' | 'monthly'
 
 export interface Chore {

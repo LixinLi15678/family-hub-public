@@ -138,7 +138,7 @@ api.interceptors.response.use(
 
           return api(originalRequest)
         } catch (refreshError) {
-          // Refresh failed - clear invalid tokens to避免重复 401
+          // Public release comment: see implementation details.
           removeToken()
           return Promise.reject(refreshError)
         }
@@ -326,15 +326,15 @@ export const expenseApi = {
   getMonthlyOverview: (year: number, month: number, params?: { user_id?: number }) =>
     api.get('/expenses/stats/monthly', { params: { year, month, ...params } }),
 
-  // 获取月度支出趋势（最近N个月）
+  // Public release comment: see implementation details.
   getMonthlyTrend: (months: number = 6, params?: { user_id?: number }) =>
     api.get('/expenses/stats/monthly-trend', { params: { months, ...params } }),
 
-  // 大额开销历史/余额
+  // Public release comment: see implementation details.
   getBigExpenseBudget: (months: number = 6) =>
     api.get('/expenses/budgets/big-expense', { params: { months } }),
 
-  // 均摊结算
+  // Public release comment: see implementation details.
   getSplitSettlements: () => api.get('/expenses/stats/splits/settlements'),
   settleAllSplits: () => api.post('/expenses/splits/settle-all'),
 }
@@ -453,7 +453,7 @@ export const currencyApi = {
     api.get('/currencies/convert', { params: { amount, from, to } }),
 }
 
-// Chore API - 与后端路由对齐
+// Public release comment: see implementation details.
 export const choreApi = {
   getChores: (params?: { is_active?: boolean; assigned_to?: number }) =>
     api.get('/chores', { params }),
@@ -493,7 +493,7 @@ export const choreApi = {
   }) => api.get('/chores/history', { params }),
 }
 
-// Shop API - 与后端路由对齐
+// Public release comment: see implementation details.
 export const shopApi = {
   getProducts: (params?: { is_active?: boolean; category?: string }) =>
     api.get('/products', { params }),
@@ -530,25 +530,25 @@ export const shopApi = {
 
   deleteProduct: (id: number) => api.delete(`/products/${id}`),
 
-  // 后端不接受 quantity 参数
+  // Public release comment: see implementation details.
   purchaseProduct: (productId: number) =>
     api.post(`/products/${productId}/purchase`),
   
-  // 购买记录在 /users 路由下
+  // Public release comment: see implementation details.
   getPurchases: () =>
     api.get('/users/me/purchases'),
   
-  // 使用商品在 /users 路由下，且是 PATCH
+  // Public release comment: see implementation details.
   useProduct: (purchaseId: number) => 
     api.patch(`/users/purchases/${purchaseId}/use`),
   
-  // 交易记录在 /users 路由下
+  // Public release comment: see implementation details.
   getTransactions: (params?: {
     page?: number
     page_size?: number
   }) => api.get('/users/me/transactions', { params }),
   
-  // 钻石余额在 /users 路由下
+  // Public release comment: see implementation details.
   getBalance: () => api.get('/users/me/points'),
 }
 

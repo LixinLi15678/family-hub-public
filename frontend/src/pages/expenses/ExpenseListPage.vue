@@ -339,7 +339,7 @@ async function handleExport() {
 onMounted(async () => {
   await expenseStore.initialize()
 
-  // 默认仅拉取最近1个月数据，加快加载速度
+  // Public release comment: see implementation details.
   if (!filters.value?.start_date && !filters.value?.end_date) {
     const { start, end } = getRecentMonthRange()
     expenseStore.setFilters({ ...(filters.value || {}), start_date: start, end_date: end })
@@ -958,7 +958,7 @@ function teardownLoadMoreObserver() {
         </div>
       </div>
 
-      <!-- 编辑弹窗 -->
+      <!-- Public release comment: see implementation details. -->
       <BaseModal v-model="showEditModal" title="编辑支出" size="md" @close="closeEditModal">
         <div class="edit-form">
           <label class="edit-form__field">

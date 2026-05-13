@@ -234,7 +234,7 @@ const isFormValid = computed(() => {
   return true;
 });
 
-// 实时校验错误提示
+// Public release comment: see implementation details.
 const reserveError = computed(() => {
   if (reserveMode.value === "none" || !reserveValue.value) return "";
 

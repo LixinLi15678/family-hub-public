@@ -34,7 +34,7 @@ export function useSocket() {
   function connect() {
     if (socket?.connected) return
     
-    // Socket 服务应指向后端根地址（不要带 /api 前缀）
+    // Public release comment: see implementation details.
     const socketUrl =
       import.meta.env.VITE_SOCKET_URL ||
       (import.meta.env.VITE_API_URL
@@ -75,7 +75,7 @@ export function useSocket() {
       connectionError.value = error.message
       reconnectAttempts++
       
-      // Bug #11: 处理 Token 过期的情况（不自动登出，保持界面可用）
+      // Public release comment: see implementation details.
       if (error.message === 'Invalid token' || error.message === 'Token expired' || error.message.includes('unauthorized')) {
         if (!isRefreshingToken) {
           isRefreshingToken = true
@@ -89,7 +89,7 @@ export function useSocket() {
               
               if (newToken) {
                 setToken(newToken)
-                // 更新 socket 的认证信息并重连
+                // Public release comment: see implementation details.
                 if (socket) {
                   socket.auth = { token: newToken }
                   socket.connect()
@@ -98,13 +98,13 @@ export function useSocket() {
               }
             } catch (refreshError) {
               console.error('🔌 Token refresh failed:', refreshError)
-              // 保留现有 token，仅断开 socket，避免强制登出
+              // Public release comment: see implementation details.
               disconnect()
             } finally {
               isRefreshingToken = false
             }
           } else {
-            // 没有 refresh token，仅断开 socket，不跳转
+            // Public release comment: see implementation details.
             disconnect()
           }
         }

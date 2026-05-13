@@ -32,7 +32,7 @@ export const useChoreStore = defineStore('chore', () => {
   }
 
   // ----------------------------------------
-  // Getters - 后端使用 is_active 而不是 status
+  // Public release comment: see implementation details.
   // ----------------------------------------
   const activeChores = computed(() =>
     chores.value.filter(c => c.is_active)
@@ -42,7 +42,7 @@ export const useChoreStore = defineStore('chore', () => {
     chores.value.filter(c => !c.is_active)
   )
 
-  // 兼容旧的 getter 名称
+  // Public release comment: see implementation details.
   const pendingChores = computed(() => activeChores.value)
   const inProgressChores = computed(() => [] as Chore[])  // 后端没有此状态
   const completedChores = computed(() => inactiveChores.value)
@@ -205,7 +205,7 @@ export const useChoreStore = defineStore('chore', () => {
       const response = await choreApi.completeChore(choreId)
       const completion = response.data.data || response.data
 
-      // Update chore is_active (后端在 recurrence='once' 时会设为 false)
+      // Public release comment: see implementation details.
       const chore = chores.value.find(c => c.id === choreId)
       if (chore && chore.recurrence === 'once') {
         chore.is_active = false
@@ -270,11 +270,11 @@ export const useChoreStore = defineStore('chore', () => {
   }
 
   /**
-   * Start chore - 后端暂不支持 in_progress 状态
-   * 保留此方法以兼容 UI，但不做实际操作
+    * Public release comment: see implementation details.
+    * Public release comment: see implementation details.
    */
   async function startChore(_choreId: number): Promise<boolean> {
-    // 后端没有 in_progress 状态，直接返回 true
+    // Public release comment: see implementation details.
     return true
   }
 

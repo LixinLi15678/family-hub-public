@@ -30,7 +30,7 @@ export const useShopStore = defineStore('shop', () => {
   const error = ref<string | null>(null)
 
   // ----------------------------------------
-  // Getters - 使用后端字段 is_active
+  // Public release comment: see implementation details.
   // ----------------------------------------
   const availableProducts = computed(() =>
     products.value.filter(p => p.is_active && (p.stock === undefined || p.stock === null || p.stock > 0))
@@ -40,7 +40,7 @@ export const useShopStore = defineStore('shop', () => {
     products.value.filter(p => p.created_by === userId)
   )
 
-  // 后端使用 status: 'owned' | 'used'
+  // Public release comment: see implementation details.
   const unusedPurchases = computed(() =>
     myPurchases.value.filter(p => p.status === 'owned')
   )
@@ -49,7 +49,7 @@ export const useShopStore = defineStore('shop', () => {
     myPurchases.value.filter(p => p.status === 'used')
   )
 
-  // 后端 type 是 'chore' | 'purchase' 等，通过 amount 正负判断收支
+  // Public release comment: see implementation details.
   const earnTransactions = computed(() =>
     transactions.value.filter(t => t.amount > 0)
   )
@@ -173,7 +173,7 @@ export const useShopStore = defineStore('shop', () => {
   }
 
   /**
-   * Purchase product - 后端不支持 quantity，每次只能买一个
+    * Public release comment: see implementation details.
    */
   async function purchaseProduct(productId: number): Promise<Purchase | null> {
     isLoading.value = true
@@ -203,7 +203,7 @@ export const useShopStore = defineStore('shop', () => {
   }
 
   /**
-   * Fetch my purchases - 后端不支持筛选参数
+    * Public release comment: see implementation details.
    */
   async function fetchMyPurchases(): Promise<void> {
     isLoading.value = true

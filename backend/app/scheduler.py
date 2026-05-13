@@ -303,8 +303,8 @@ async def update_trip_statuses():
         try:
             today = date.today()
             
-            # 更新为进行中 (planned -> active)
-            # 条件: 状态为planned，开始日期已到，结束日期未过
+            # Public release comment: see implementation details.
+            # Public release comment: see implementation details.
             active_result = await db.execute(
                 update(Trip)
                 .where(
@@ -316,8 +316,8 @@ async def update_trip_statuses():
             )
             active_count = active_result.rowcount
             
-            # 更新为已完成 (planned/active -> completed)
-            # 条件: 状态为planned或active，结束日期已过
+            # Public release comment: see implementation details.
+            # Public release comment: see implementation details.
             completed_result = await db.execute(
                 update(Trip)
                 .where(

@@ -302,7 +302,7 @@ async def create_expense(
             detail="仅分摊支出需要设置分摊成员"
         )
 
-    # 查询分类以决定是否为大额开销
+    # Public release comment: see implementation details.
     category_result = await db.execute(
         select(ExpenseCategory).where(
             ExpenseCategory.id == expense_data.category_id,
@@ -413,7 +413,7 @@ async def create_expense(
         # If this fails, we must raise so the transaction rolls back.
         await sync_split_only_allocations(db, expense.id)
 
-    # 清除支出趋势缓存
+    # Public release comment: see implementation details.
     await invalidate_family_expense_cache(current_user.family_id)
 
     resp = ExpenseResponse.model_validate(expense)
@@ -421,7 +421,7 @@ async def create_expense(
         totals = await _get_big_expense_totals(db, current_user.family_id)
         resp.big_expense_balance = totals["balance_total"]
         resp.big_expense_balance_before = balance_before
-        # 透支定义：新增支出后结余小于0
+        # Public release comment: see implementation details.
         resp.big_expense_overdrawn = totals["balance_total"] < 0
 
     return SuccessResponse(
@@ -504,7 +504,7 @@ async def update_expense(
     was_split_only = bool(expense.split_only)
     was_big_expense = bool(expense.is_big_expense)
 
-    # Optimistic locking (只有当明确传入version时才进行校验)
+    # Public release comment: see implementation details.
     if expense_data.version is not None and expense.version != expense_data.version:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -620,7 +620,7 @@ async def update_expense(
         if should_rebuild_spend_state:
             await rebuild_expense_diamond_spends(db, expense)
 
-    # 清除支出趋势缓存
+    # Public release comment: see implementation details.
     await invalidate_family_expense_cache(current_user.family_id)
 
     resp = ExpenseResponse.model_validate(expense)
@@ -628,7 +628,7 @@ async def update_expense(
         totals = await _get_big_expense_totals(db, current_user.family_id)
         resp.big_expense_balance = totals["balance_total"]
         resp.big_expense_balance_before = balance_before
-        # 透支定义：更新后结余小于0
+        # Public release comment: see implementation details.
         resp.big_expense_overdrawn = totals["balance_total"] < 0
 
     return SuccessResponse(
@@ -707,7 +707,7 @@ async def delete_expense(
             batch.status = "rolled_back"
             batch.imported_at = None
 
-    # 清除支出趋势缓存
+    # Public release comment: see implementation details.
     await invalidate_family_expense_cache(current_user.family_id)
 
     return SuccessResponse(data={}, message="支出记录已删除")
@@ -981,7 +981,7 @@ async def get_monthly_stats(
         optional_expense=level_totals["optional"],
         big_expense_reserved=month_reserved,
         big_expense_expense=month_big_expense_spent,
-        # 月度视角的余额
+        # Public release comment: see implementation details.
         big_expense_balance=balance_month,
         big_expense_balance_total=balance_total,
         big_expense_balance_month=balance_month
@@ -1304,7 +1304,7 @@ async def get_category_stats(
     rate_cache: dict[date, dict[int, float]] = {}
 
     for cat_id_raw, cat_name_raw, currency_id, expense_date, amount_sum, item_count in rows:
-        # 使用 0 表示未分类，避免 None 作为字典键
+        # Public release comment: see implementation details.
         cat_id = int(cat_id_raw) if cat_id_raw is not None else 0
         cat_name = cat_name_raw or "未分类"
         amount = float(amount_sum or 0)
@@ -1373,10 +1373,10 @@ async def get_monthly_trend(
 
     today = date.today()
 
-    # 生成缓存键: expense:trend:family:{family_id}:user:{user_id|all}:months:{months}:date:{today}
+    # Public release comment: see implementation details.
     cache_key = f"expense:trend:family:{current_user.family_id}:user:{user_id or 'all'}:months:{months}:date:{today}"
 
-    # 尝试从缓存获取
+    # Public release comment: see implementation details.
     cached_result = await cache.get(cache_key)
     if cached_result is not None:
         return SuccessResponse(
@@ -1384,7 +1384,7 @@ async def get_monthly_trend(
             message="获取趋势数据成功"
         )
 
-    # 缓存未命中，查询数据库（单次聚合查询 + 换算）
+    # Public release comment: see implementation details.
     month_start = today.replace(day=1)
     window_start = _add_months(month_start, -(months - 1))
     window_end = _next_month_start(month_start)
@@ -1433,7 +1433,7 @@ async def get_monthly_trend(
             "total": float(month_totals.get(key, 0.0)),
         })
 
-    # 缓存结果，1小时过期
+    # Public release comment: see implementation details.
     await cache.set(cache_key, results, ttl_seconds=3600)
 
     return SuccessResponse(
