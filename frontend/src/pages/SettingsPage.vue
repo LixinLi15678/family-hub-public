@@ -14,6 +14,7 @@ import {
   Sun,
   Bot,
   Loader2,
+  Mail,
 } from 'lucide-vue-next'
 import { useUserStore } from '@/stores/user'
 import { useUIStore } from '@/stores/ui'
@@ -228,6 +229,10 @@ async function handleLogout() {
 function goToAdminTools() {
   router.push('/settings/admin')
 }
+
+function goToMailTodoSettings() {
+  router.push('/settings/mail-todos')
+}
 </script>
 
 <template>
@@ -301,6 +306,26 @@ function goToAdminTools() {
         </button>
       </BaseCard>
       
+      <!-- Mail Todo -->
+      <BaseCard variant="elevated" padding="none" class="settings__section">
+        <div class="settings__section-header">
+          <Mail :size="18" />
+          <span>邮件自动待办</span>
+        </div>
+
+        <button
+          type="button"
+          class="settings__item settings__item--clickable"
+          @click="goToMailTodoSettings"
+        >
+          <span class="settings__item-label">设置 Gmail / QQ / 163 邮箱</span>
+          <div class="settings__item-action">
+            <span class="settings__item-value">AI 判断并创建待办</span>
+            <ChevronRight :size="16" />
+          </div>
+        </button>
+      </BaseCard>
+
       <!-- AI Agent -->
       <BaseCard variant="elevated" padding="none" class="settings__section">
         <div class="settings__section-header">
@@ -445,7 +470,7 @@ function goToAdminTools() {
       
       <!-- App Info -->
       <div class="settings__footer">
-        <p>Family Hub v2.3.0</p>
+        <p>Family Hub v2.11.0</p>
         <p>Made with 💕 for families</p>
       </div>
     </div>

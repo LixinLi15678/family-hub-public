@@ -696,6 +696,301 @@ async def test_chat_multiple_expenses_uses_structured_llm_batch_action(
 
 
 @pytest.mark.asyncio
+async def test_chat_multi_action_expenses_becomes_editable_batch_card(
+    client: AsyncClient,
+    auth_headers: dict,
+    monkeypatch,
+):
+    """Expense-only multi_action should be normalized to create_expenses for the rich editor."""
+    from datetime import date
+    from app.services import openrouter_client
+
+    await client.post(
+        "/api/v1/expenses/categories",
+        headers=auth_headers,
+        json={"name": "娱乐", "type": "fixed"},
+    )
+
+    async def fake_llm(messages, model=None):
+        return (
+            "已生成可编辑操作卡片，请确认。"
+            "<action>"
+            + json.dumps({
+                "type": "multi_action",
+                "steps": [
+                    {
+                        "type": "create_expense",
+                        "amount": 1,
+                        "currency_code": "CNY",
+                        "category_name": "娱乐",
+                        "description": "狼人杀 5.4",
+                        "expense_date": date.today().isoformat(),
+                        "split_only": False,
+                    },
+                    {
+                        "type": "create_expense",
+                        "amount": 1,
+                        "currency_code": "CNY",
+                        "category_name": "娱乐",
+                        "description": "狼人杀 5.10",
+                        "expense_date": date.today().isoformat(),
+                        "split_only": False,
+                    },
+                ],
+            })
+            + "</action>"
+        )
+
+    monkeypatch.setattr(openrouter_client, "chat_completion", fake_llm)
+
+    resp = await client.post(
+        "/api/v1/ai-agent/chat",
+        headers=auth_headers,
+        json={"messages": [{"role": "user", "content": "5.4 和 5.10 各有一笔 1 块狼人杀"}]},
+    )
+    assert resp.status_code == 200, resp.text
+    action = resp.json()["data"]["pending_action"]
+    assert action["type"] == "create_expenses"
+    assert len(action["payload"]["expenses"]) == 2
+    assert action["payload"].get("steps") is None
+
+
+@pytest.mark.asyncio
+async def test_confirm_batch_expenses_ignores_malformed_non_split_rows(
+    client: AsyncClient,
+    auth_headers: dict,
+):
+    """AI batch proposals must not 500 when a normal expense carries incomplete split JSON."""
+    from datetime import date
+
+    resp_cat = await client.post(
+        "/api/v1/expenses/categories",
+        headers=auth_headers,
+        json={"name": "娱乐", "type": "fixed"},
+    )
+    assert resp_cat.status_code == 200, resp_cat.text
+
+    action = {
+        "type": "create_expenses",
+        "summary": "批量记录 1 笔支出",
+        "payload": {
+            "expenses": [
+                {
+                    "amount": 5.4,
+                    "currency_code": "USD",
+                    "category_name": "娱乐",
+                    "description": "狼人杀",
+                    "expense_date": date.today().isoformat(),
+                    "is_big_expense": False,
+                    "split_only": False,
+                    "splits": [{"user_id": 1}],
+                    "payer_user_id": None,
+                }
+            ]
+        },
+    }
+
+    resp = await client.post("/api/v1/ai-agent/confirm-action", headers=auth_headers, json={"action": action})
+    assert resp.status_code == 201, resp.text
+    assert resp.json()["data"]["message"] == "已记录 1 笔支出"
+
+
+@pytest.mark.asyncio
+async def test_confirm_split_only_infers_equal_shares_when_amounts_missing(
+    client: AsyncClient,
+    auth_headers: dict,
+    db_session,
+):
+    """AI proposals for “均摊/AA” may include participants only; backend should split equally."""
+    from datetime import date
+    from sqlalchemy import select
+    from app.models.user import User
+    from app.models.expense import Expense, ExpenseSplit
+    from app.utils.security import get_password_hash
+
+    current_user = await db_session.scalar(select(User).where(User.email == "ai@example.com"))
+    other_user = User(
+        username="splitmate",
+        email="splitmate@example.com",
+        password_hash=get_password_hash("testpassword123"),
+        family_id=current_user.family_id,
+        role="member",
+    )
+    db_session.add(other_user)
+    await db_session.flush()
+
+    resp_cat = await client.post(
+        "/api/v1/expenses/categories",
+        headers=auth_headers,
+        json={"name": "娱乐", "type": "fixed"},
+    )
+    assert resp_cat.status_code == 200, resp_cat.text
+
+    action = {
+        "type": "create_expense",
+        "summary": "狼人杀均摊",
+        "payload": {
+            "amount": 5.4,
+            "currency_code": "USD",
+            "category_name": "娱乐",
+            "description": "狼人杀",
+            "expense_date": date.today().isoformat(),
+            "is_big_expense": False,
+            "split_only": True,
+            "splits": [{"user_id": current_user.id}, {"user_id": other_user.id}],
+            "payer_user_id": None,
+        },
+    }
+
+    resp = await client.post("/api/v1/ai-agent/confirm-action", headers=auth_headers, json={"action": action})
+    assert resp.status_code == 201, resp.text
+    source_id = resp.json()["data"]["id"]
+
+    split_rows = (
+        await db_session.execute(
+            select(ExpenseSplit).where(ExpenseSplit.expense_id == source_id).order_by(ExpenseSplit.user_id)
+        )
+    ).scalars().all()
+    assert [float(row.share_amount) for row in split_rows] == [2.7, 2.7]
+
+    allocations = (
+        await db_session.execute(
+            select(Expense).where(Expense.allocation_source_id == source_id).order_by(Expense.user_id)
+        )
+    ).scalars().all()
+    assert len(allocations) == 2
+    assert [float(row.amount) for row in allocations] == [2.7, 2.7]
+
+
+@pytest.mark.asyncio
+async def test_chat_split_expense_action_infers_equal_shares_for_normal_expense_card(
+    client: AsyncClient,
+    auth_headers: dict,
+    db_session,
+    monkeypatch,
+):
+    """The confirmation card should already contain editable equal split amounts."""
+    from datetime import date
+    from sqlalchemy import select
+    from app.models.user import User
+    from app.services import openrouter_client
+    from app.utils.security import get_password_hash
+
+    current_user = await db_session.scalar(select(User).where(User.email == "ai@example.com"))
+    other_user = User(
+        username="cardmate",
+        email="cardmate@example.com",
+        password_hash=get_password_hash("testpassword123"),
+        family_id=current_user.family_id,
+        role="member",
+    )
+    db_session.add(other_user)
+    await db_session.flush()
+
+    await client.post(
+        "/api/v1/expenses/categories",
+        headers=auth_headers,
+        json={"name": "娱乐", "type": "fixed"},
+    )
+
+    async def fake_llm(messages, model=None):
+        return (
+            "我理解为一笔均摊支出，请确认。"
+            "<action>"
+            + json.dumps({
+                "type": "create_expense",
+                "amount": 5.4,
+                "currency_code": "USD",
+                "category_name": "娱乐",
+                "description": "狼人杀",
+                "expense_date": date.today().isoformat(),
+                "is_big_expense": False,
+                "split_only": False,
+                "splits": [{"user_id": current_user.id}, {"user_id": other_user.id}],
+                "payer_user_id": None,
+            })
+            + "</action>"
+        )
+
+    monkeypatch.setattr(openrouter_client, "chat_completion", fake_llm)
+
+    resp = await client.post(
+        "/api/v1/ai-agent/chat",
+        headers=auth_headers,
+        json={"messages": [{"role": "user", "content": "今天狼人杀 5.4 美元，我和 cardmate 均摊"}]},
+    )
+    assert resp.status_code == 200, resp.text
+    action = resp.json()["data"]["pending_action"]
+    assert action["type"] == "create_expense"
+    assert action["payload"]["split_only"] is False
+    assert [row["share_amount"] for row in action["payload"]["splits"]] == [2.7, 2.7]
+
+
+@pytest.mark.asyncio
+async def test_confirm_split_only_requires_complete_splits(
+    client: AsyncClient,
+    auth_headers: dict,
+):
+    """Malformed split-only proposals should return 422, not a backend traceback."""
+    from datetime import date
+
+    resp_cat = await client.post(
+        "/api/v1/expenses/categories",
+        headers=auth_headers,
+        json={"name": "娱乐", "type": "fixed"},
+    )
+    assert resp_cat.status_code == 200, resp_cat.text
+
+    action = {
+        "type": "create_expense",
+        "summary": "仅分摊结算",
+        "payload": {
+            "amount": 5.4,
+            "currency_code": "USD",
+            "category_name": "娱乐",
+            "description": "狼人杀",
+            "expense_date": date.today().isoformat(),
+            "is_big_expense": False,
+            "split_only": True,
+            "splits": [{"share_amount": 5.4}],
+            "payer_user_id": None,
+        },
+    }
+
+    resp = await client.post("/api/v1/ai-agent/confirm-action", headers=auth_headers, json={"action": action})
+    assert resp.status_code == 422, resp.text
+    assert "分摊信息不完整" in resp.text
+
+
+@pytest.mark.asyncio
+async def test_confirm_expense_empty_category_returns_422_not_500(
+    client: AsyncClient,
+    auth_headers: dict,
+):
+    from datetime import date
+
+    action = {
+        "type": "create_expense",
+        "summary": "缺少分类",
+        "payload": {
+            "amount": 1,
+            "currency_code": "CNY",
+            "category_name": "",
+            "description": "分类缺失回归测试",
+            "expense_date": date.today().isoformat(),
+            "is_big_expense": False,
+            "split_only": False,
+            "splits": None,
+            "payer_user_id": None,
+        },
+    }
+
+    resp = await client.post("/api/v1/ai-agent/confirm-action", headers=auth_headers, json={"action": action})
+    assert resp.status_code == 422, resp.text
+    assert "支出分类不能为空" in resp.text
+
+
+@pytest.mark.asyncio
 async def test_claim_daily_login_reward_is_idempotent(
     client: AsyncClient,
     auth_headers: dict,
@@ -731,6 +1026,53 @@ async def test_create_trip_expense_uses_trip_currency_without_lazy_load_crash(
     resp = await client.post("/api/v1/ai-agent/confirm-action", headers=auth_headers, json={"action": action})
     assert resp.status_code == 201, resp.text
     assert resp.json()["data"]["message"] == "旅行支出已添加"
+
+
+@pytest.mark.asyncio
+async def test_chat_multiple_action_blocks_merge_to_batch_expense_card(
+    client: AsyncClient,
+    auth_headers: dict,
+    db_session,
+    monkeypatch,
+):
+    """If a model emits two action blocks, keep one editable batch card."""
+    from sqlalchemy import select
+    from app.models.user import User
+    from app.services import openrouter_client
+    from app.utils.security import get_password_hash
+
+    current_user = await db_session.scalar(select(User).where(User.email == "ai@example.com"))
+    teresa = User(
+        username="Teresa",
+        email="teresa@example.com",
+        password_hash=get_password_hash("testpassword123"),
+        family_id=current_user.family_id,
+        role="member",
+    )
+    db_session.add(teresa)
+    await db_session.flush()
+
+    async def multi_block_reply(messages, model=None):
+        return (
+            "我理解为两笔支出，请确认。"
+            '<action>{"type":"create_expenses","expenses":[{"amount":1,"currency_code":"CNY","category_name":"娱乐","description":"狼人杀","expense_date":"2026-05-04","split_only":false,"splits":[{"username":"Teresa"}]}]}</action>'
+            '<action>{"type":"create_expenses","expenses":[{"amount":1,"currency_code":"CNY","category_name":"娱乐","description":"狼人杀","expense_date":"2026-05-10","split_only":false,"splits":[{"username":"Teresa"}]}]}</action>'
+        )
+
+    monkeypatch.setattr(openrouter_client, "chat_completion", multi_block_reply)
+
+    resp = await client.post(
+        "/api/v1/ai-agent/chat",
+        headers=auth_headers,
+        json={"messages": [{"role": "user", "content": "5.4 5.10各有一笔1块狼人杀支出，均摊只有Teresa"}]},
+    )
+    assert resp.status_code == 200, resp.text
+    action = resp.json()["data"]["pending_action"]
+    assert action["type"] == "create_expenses"
+    assert len(action["payload"]["expenses"]) == 2
+    assert all(item["split_only"] is False for item in action["payload"]["expenses"])
+    assert all(item["splits"][0]["user_id"] == teresa.id for item in action["payload"]["expenses"])
+    assert all(item["splits"][0]["share_amount"] == 1 for item in action["payload"]["expenses"])
 
 
 @pytest.mark.asyncio

@@ -1,0 +1,14 @@
+# Local fast rebuild image for production hot updates.
+# Uses the existing backend runtime image as the base to avoid Docker Hub metadata
+# lookups when python:3.11-slim is unreachable. Use the full Dockerfile when
+# dependency changes require a clean rebuild.
+FROM family-hub-backend:latest
+
+WORKDIR /app
+
+COPY app ./app
+COPY migrations ./migrations
+COPY alembic.ini ./alembic.ini
+COPY requirements.txt ./requirements.txt
+
+CMD ["uvicorn", "app.main:socket_app", "--host", "0.0.0.0", "--port", "8000"]

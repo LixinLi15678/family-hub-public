@@ -3,6 +3,7 @@ Application configuration management
 """
 from functools import lru_cache
 from typing import Optional
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -18,7 +19,7 @@ class Settings(BaseSettings):
     
     # Application
     APP_NAME: str = "Family Hub"
-    APP_VERSION: str = "2.5.0"
+    APP_VERSION: str = "3.0.0"
     DEBUG: bool = False
     
     # Server
@@ -56,8 +57,24 @@ class Settings(BaseSettings):
     AI_AGENT_MODEL: str = "minimax/minimax-m2.5:free"
     AI_AGENT_FALLBACK_MODELS: list[str] = ["tencent/hy3-preview:free", "nvidia/nemotron-3-super-120b-a12b:free"]
     AI_AGENT_REQUEST_TIMEOUT_SECONDS: float = 50.0
-    OPENROUTER_MODEL_TIMEOUT_SECONDS: float = 55.0
+    OPENROUTER_MODEL_TIMEOUT_SECONDS: float = 45.0
+    OPENROUTER_MODEL_ATTEMPT_TIMEOUT_SECONDS: float = 20.0
     OPENROUTER_CONNECT_TIMEOUT_SECONDS: float = 10.0
+    ACCOUNTING_OPENROUTER_API_KEY: str = ""
+    ACCOUNTING_AI_MODEL: str = "minimax/minimax-m2.5:free"
+    ACCOUNTING_AI_REQUEST_TIMEOUT_SECONDS: float = 35.0
+    MAIL_TODO_MANUAL_SYNC_LIMIT: int = 5
+    MAIL_TODO_SCHEDULED_SYNC_LIMIT: int = 10
+    MAIL_TODO_SCAN_LIMIT: int = 100
+    MAIL_TODO_AI_TIMEOUT_SECONDS: float = 8.0
+    PLAID_CLIENT_ID: str = ""
+    PLAID_SECRET: SecretStr = SecretStr("")
+    PLAID_ENV: str = "sandbox"
+    FINICITY_PARTNER_ID: str = ""
+    FINICITY_PARTNER_SECRET: SecretStr = SecretStr("")
+    FINICITY_APP_KEY: SecretStr = SecretStr("")
+    TELLER_APPLICATION_ID: str = ""
+    TELLER_SIGNING_SECRET: SecretStr = SecretStr("")
     AI_AGENT_CONTEXT_MESSAGE_LIMIT: int = 12
     AI_AGENT_MEMORY_LIMIT: int = 8
     AI_AGENT_CONTEXT_ITEM_LIMIT: int = 30

@@ -13,6 +13,7 @@ from app.models.currency import Currency, ExchangeRate
 from app.models.chore import Chore, PointTransaction
 from app.models.trip import Trip
 from app.models.user import User
+from app.services.mail_todo_service import sync_due_mail_accounts
 from app.utils.currency import fetch_exchange_rates, get_default_rates
 
 # Global scheduler instance
@@ -267,6 +268,26 @@ async def backup_database():
         print(f"Error during database backup: {e}")
 
 
+async def sync_mail_todos_job():
+    """Sync configured mailboxes into pending todos.
+
+    Schedule policy: run once at 08:30, then hourly from 09:00 through 23:00.
+    No sync runs from midnight to 08:29.
+    """
+    print(f"[{datetime.utcnow()}] Running mail todo sync job...")
+    async with AsyncSessionLocal() as db:
+        try:
+            results = await sync_due_mail_accounts(db)
+            await db.commit()
+            created = sum(item.created_count for item in results)
+            checked = sum(item.checked_count for item in results)
+            errors = sum(item.error_count for item in results)
+            print(f"Mail todo sync completed: accounts={len(results)}, checked={checked}, created={created}, errors={errors}")
+        except Exception as e:
+            print(f"Error syncing mail todos: {e}")
+            await db.rollback()
+
+
 async def update_trip_statuses():
     """
     自动更新旅行状态
@@ -361,9 +382,25 @@ def start_scheduler():
         name="Update Trip Statuses",
         replace_existing=True
     )
+
+    # Mail-to-todo sync - once at 08:30 and hourly from 09:00 to 23:00
+    scheduler.add_job(
+        sync_mail_todos_job,
+        trigger=CronTrigger(hour=8, minute=30),
+        id="sync_mail_todos_morning",
+        name="Sync Mail Todos Morning",
+        replace_existing=True
+    )
+    scheduler.add_job(
+        sync_mail_todos_job,
+        trigger=CronTrigger(hour="9-23", minute=0),
+        id="sync_mail_todos_hourly",
+        name="Sync Mail Todos Hourly",
+        replace_existing=True
+    )
     
     scheduler.start()
-    print("Scheduler started with jobs: exchange rates, points expiry, recurring chores, backup, trip status")
+    print("Scheduler started with jobs: exchange rates, points expiry, recurring chores, backup, trip status, mail todos")
 
 
 def shutdown_scheduler():

@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import get_db
 from app.models.user import User
 from app.models.family import Family
-from app.models.expense import Income, Expense
+from app.models.expense import Income, Expense, ExpenseSyncConnection, ExpenseSyncLog
 from app.models.chore import PointTransaction
 from app.models.admin_tools import UserLevelAdjustment, UserCoupon
 from app.schemas.common import SuccessResponse
@@ -26,7 +26,10 @@ from app.schemas.admin import (
     AdminUpdateMemberRoleRequest,
     AdminUpdateMemberRoleResponse,
     AdminRemoveMemberResponse,
+    AdminCreateSyncConnectionRequest,
+    AdminUpdateSyncConnectionRequest,
 )
+from app.services.expense_sync_provider import list_expense_sync_providers
 from app.utils.security import get_current_user
 
 router = APIRouter(prefix="/admin", tags=["Admin"])
@@ -595,3 +598,177 @@ async def delete_member_coupon(
         ),
         message="券已更新",
     )
+
+
+@router.get("/accounting/providers", response_model=SuccessResponse[list[dict]])
+async def admin_list_accounting_providers(
+    current_user: User = Depends(get_current_user),
+):
+    ensure_family_admin(current_user)
+    return SuccessResponse(data=list_expense_sync_providers(), message="获取成功")
+
+
+@router.get("/accounting/sync", response_model=SuccessResponse[dict])
+async def admin_list_accounting_sync(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Admin view of every member's accounting sync settings."""
+    ensure_family_admin(current_user)
+    family_id = int(current_user.family_id)
+    members_result = await db.execute(
+        select(User).where(User.family_id == family_id).order_by(User.created_at.asc())
+    )
+    members = members_result.scalars().all()
+    connections_result = await db.execute(
+        select(ExpenseSyncConnection)
+        .where(ExpenseSyncConnection.family_id == family_id, ExpenseSyncConnection.status != "deleted")
+        .order_by(ExpenseSyncConnection.created_at.desc())
+    )
+    connections = connections_result.scalars().all()
+    logs_result = await db.execute(
+        select(ExpenseSyncLog)
+        .where(ExpenseSyncLog.family_id == family_id)
+        .order_by(ExpenseSyncLog.created_at.desc())
+        .limit(100)
+    )
+    latest_log_by_connection: dict[int, ExpenseSyncLog] = {}
+    for log in logs_result.scalars().all():
+        latest_log_by_connection.setdefault(int(log.connection_id), log)
+
+    connections_by_user: dict[int, list[dict]] = {}
+    for connection in connections:
+        latest = latest_log_by_connection.get(int(connection.id))
+        connections_by_user.setdefault(int(connection.owner_user_id), []).append({
+            "id": connection.id,
+            "owner_user_id": connection.owner_user_id,
+            "created_by": connection.created_by,
+            "configured_by": connection.configured_by,
+            "setup_source": connection.setup_source,
+            "provider": connection.provider,
+            "institution_name": connection.institution_name,
+            "account_name": connection.account_name,
+            "account_mask": connection.account_mask,
+            "external_account_id": connection.external_account_id,
+            "status": connection.status,
+            "last_sync_at": connection.last_sync_at.isoformat() if connection.last_sync_at else None,
+            "last_error": connection.last_error,
+            "created_at": connection.created_at.isoformat(),
+            "updated_at": connection.updated_at.isoformat(),
+            "latest_log": {
+                "id": latest.id,
+                "status": latest.status,
+                "fetched_count": latest.fetched_count,
+                "created_count": latest.created_count,
+                "duplicate_count": latest.duplicate_count,
+                "error_count": latest.error_count,
+                "message": latest.message,
+                "created_at": latest.created_at.isoformat(),
+            } if latest else None,
+        })
+
+    return SuccessResponse(data={
+        "providers": list_expense_sync_providers(),
+        "members": [
+            {
+                "user_id": member.id,
+                "username": member.username,
+                "email": member.email,
+                "role": member.role,
+                "connections": connections_by_user.get(int(member.id), []),
+            }
+            for member in members
+        ]
+    }, message="获取成功")
+
+
+@router.post("/members/{user_id}/accounting/sync-connections", response_model=SuccessResponse[dict])
+async def admin_create_member_sync_connection(
+    user_id: int,
+    payload: AdminCreateSyncConnectionRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    ensure_family_admin(current_user)
+    family_id = int(current_user.family_id)
+    member = await get_family_member(db, family_id, user_id)
+    provider = (payload.provider or "manual").strip().lower()[:30]
+    institution_name = payload.institution_name.strip()[:120]
+    account_name = payload.account_name.strip()[:120]
+    account_mask = payload.account_mask.strip()[:10] if payload.account_mask else None
+    external_account_id = payload.external_account_id or __import__("hashlib").sha256(
+        f"{member.id}|{provider}|{institution_name}|{account_name}|{account_mask or ''}".lower().encode("utf-8")
+    ).hexdigest()[:32]
+
+    existing = await db.scalar(select(ExpenseSyncConnection).where(
+        ExpenseSyncConnection.family_id == family_id,
+        ExpenseSyncConnection.owner_user_id == member.id,
+        ExpenseSyncConnection.provider == provider,
+        ExpenseSyncConnection.external_account_id == external_account_id,
+    ))
+    if existing:
+        existing.status = "active"
+        existing.institution_name = institution_name
+        existing.account_name = account_name
+        existing.account_mask = account_mask
+        await db.flush()
+        connection = existing
+    else:
+        connection = ExpenseSyncConnection(
+            family_id=family_id,
+            created_by=current_user.id,
+            owner_user_id=member.id,
+            configured_by=current_user.id,
+            setup_source="admin",
+            provider=provider,
+            institution_name=institution_name,
+            account_name=account_name,
+            account_mask=account_mask,
+            external_account_id=external_account_id,
+            status="active",
+        )
+        db.add(connection)
+        await db.flush()
+
+    return SuccessResponse(data={"id": connection.id, "user_id": member.id, "status": connection.status}, message="同步账户已配置")
+
+
+@router.patch("/accounting/sync-connections/{connection_id}", response_model=SuccessResponse[dict])
+async def admin_update_sync_connection(
+    connection_id: int,
+    payload: AdminUpdateSyncConnectionRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    ensure_family_admin(current_user)
+    family_id = int(current_user.family_id)
+    connection = await db.scalar(select(ExpenseSyncConnection).where(
+        ExpenseSyncConnection.id == connection_id,
+        ExpenseSyncConnection.family_id == family_id,
+        ExpenseSyncConnection.status != "deleted",
+    ))
+    if not connection:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="同步账户不存在")
+    connection.status = payload.status
+    await db.flush()
+    return SuccessResponse(data={"id": connection.id, "status": connection.status}, message="同步账户已更新")
+
+
+@router.delete("/accounting/sync-connections/{connection_id}", response_model=SuccessResponse[dict])
+async def admin_delete_sync_connection(
+    connection_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    ensure_family_admin(current_user)
+    family_id = int(current_user.family_id)
+    connection = await db.scalar(select(ExpenseSyncConnection).where(
+        ExpenseSyncConnection.id == connection_id,
+        ExpenseSyncConnection.family_id == family_id,
+        ExpenseSyncConnection.status != "deleted",
+    ))
+    if not connection:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="同步账户不存在")
+    connection.status = "deleted"
+    await db.flush()
+    return SuccessResponse(data={"id": connection.id, "status": connection.status}, message="同步账户已删除")

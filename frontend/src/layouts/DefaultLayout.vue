@@ -74,14 +74,13 @@ const mainClass = computed(() => [
   
   &__main {
     flex: 1;
+    min-width: 0;
     min-height: calc(100vh - #{$header-height});
     padding: $spacing-xl;
-    margin-left: $sidebar-width;
-    @include transition(margin-left);
     @include custom-scrollbar;
     
     &--collapsed {
-      margin-left: $sidebar-collapsed-width;
+      // Sidebar already participates in the flex layout; do not add a second offset.
     }
     
     &--no-padding {

@@ -12,9 +12,9 @@ from app.config import settings
 from app.database import init_db, close_db, AsyncSessionLocal
 from app.routers import (
     auth_router, families_router, family_invites_router, shopping_router,
-    expenses_router, expense_imports_router, incomes_router, currencies_router,
+    expenses_router, expense_imports_router, expense_syncs_router, incomes_router, currencies_router,
     chores_router, products_router, trips_router, users_router,
-    export_router, admin_router, todos_router, ai_router
+    export_router, admin_router, todos_router, mail_todos_router, ai_router
 )
 from app.socket.handlers import sio, register_socket_handlers
 from app.scheduler import start_scheduler, shutdown_scheduler
@@ -85,6 +85,7 @@ app.include_router(family_invites_router, prefix=api_prefix)
 app.include_router(shopping_router, prefix=api_prefix)
 app.include_router(expenses_router, prefix=api_prefix)
 app.include_router(expense_imports_router, prefix=api_prefix)
+app.include_router(expense_syncs_router, prefix=api_prefix)
 app.include_router(incomes_router, prefix=api_prefix)
 app.include_router(currencies_router, prefix=api_prefix)
 app.include_router(chores_router, prefix=api_prefix)
@@ -94,6 +95,7 @@ app.include_router(users_router, prefix=api_prefix)
 app.include_router(export_router, prefix=api_prefix)
 app.include_router(admin_router, prefix=api_prefix)
 app.include_router(todos_router, prefix=api_prefix)
+app.include_router(mail_todos_router, prefix=api_prefix)
 app.include_router(ai_router, prefix=api_prefix)
 
 

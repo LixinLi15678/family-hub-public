@@ -3,7 +3,7 @@
 # Family Hub - self-hosted deployment script
 # ============================================
 
-APP_VERSION="2.5.0"
+APP_VERSION="2.10.4"
 
 set -e  # 遇到错误立即退出
 
@@ -143,10 +143,16 @@ if [ "$UPDATE_MODE" = true ]; then
     echo -e "${YELLOW}[4/7] 拉取最新代码...${NC}"
     
     if [ -d ".git" ]; then
-        # 避免因前端构建导致 package-lock.json 产生本地改动而阻断更新
+        # 避免因前端构建导致 package-lock.json 产生本地改动而阻断更新。
+        # 但如果 package.json 本身也有改动（例如版本升级），不能恢复 lockfile，
+        # 否则 npm ci 会因 package/package-lock 不一致而失败。
         if ! git diff --quiet -- "frontend/package-lock.json" 2>/dev/null; then
-            echo -e "${YELLOW}⚠️  检测到 frontend/package-lock.json 有本地改动，已自动恢复以便拉取最新代码${NC}"
-            git restore "frontend/package-lock.json" 2>/dev/null || git checkout -- "frontend/package-lock.json" 2>/dev/null || true
+            if git diff --quiet -- "frontend/package.json" 2>/dev/null; then
+                echo -e "${YELLOW}⚠️  检测到 frontend/package-lock.json 有本地构建改动，已自动恢复以便拉取最新代码${NC}"
+                git restore "frontend/package-lock.json" 2>/dev/null || git checkout -- "frontend/package-lock.json" 2>/dev/null || true
+            else
+                echo -e "${YELLOW}⚠️  检测到 frontend/package.json 与 package-lock.json 同步改动，保留 lockfile${NC}"
+            fi
         fi
 
         if git pull origin "$GIT_BRANCH"; then
@@ -257,9 +263,9 @@ EOF
 
 # 安装依赖并构建
 if [ -f "package-lock.json" ]; then
-    npm ci --silent
+    npm ci --legacy-peer-deps --silent
 else
-    npm install --silent
+    npm install --legacy-peer-deps --silent
 fi
 npm run build
 
@@ -273,18 +279,21 @@ echo -e "${GREEN}✅ 前端构建完成${NC}"
 echo ""
 if [ "$UPDATE_MODE" = true ]; then
     echo -e "${YELLOW}[7/7] 更新服务...${NC}"
-    
-    # 停止旧服务
-    docker-compose -f docker-compose.prod.yml down 2>/dev/null || true
-    
-    # 重新构建并启动
-    docker-compose -f docker-compose.prod.yml up -d --build
-    
-    echo -e "${GREEN}✅ 服务已更新${NC}"
+
+    # 更新模式必须先构建成功，再替换运行中的服务；不要先 down，避免构建卡住导致线上中断。
+    # 如果 Docker Hub metadata 不可达，可设置 BACKEND_DOCKERFILE=Dockerfile.local 使用本地运行时镜像快速重建。
+    if docker-compose -f docker-compose.prod.yml build --pull never; then
+        docker-compose -f docker-compose.prod.yml up -d --no-build
+        echo -e "${GREEN}✅ 服务已更新${NC}"
+    else
+        echo -e "${RED}❌ 镜像构建失败，已保留当前运行服务，未执行替换。${NC}"
+        echo -e "${YELLOW}提示: 若卡在 docker.io/python metadata，可重试：BACKEND_DOCKERFILE=Dockerfile.local ./deploy.sh --update${NC}"
+        exit 1
+    fi
 else
     echo -e "${YELLOW}[5/7] 启动服务...${NC}"
     
-    docker-compose -f docker-compose.prod.yml up -d --build
+    docker-compose -f docker-compose.prod.yml up -d --build --pull never
     
     echo -e "${GREEN}✅ 服务已启动${NC}"
 fi

@@ -101,3 +101,15 @@ class AdminUpdateMemberRoleResponse(BaseModel):
 class AdminRemoveMemberResponse(BaseModel):
     user_id: int
     removed: bool
+
+
+class AdminCreateSyncConnectionRequest(BaseModel):
+    provider: str = Field("manual", max_length=30)
+    institution_name: str = Field(..., min_length=1, max_length=120)
+    account_name: str = Field(..., min_length=1, max_length=120)
+    account_mask: Optional[str] = Field(None, max_length=10)
+    external_account_id: Optional[str] = Field(None, max_length=128)
+
+
+class AdminUpdateSyncConnectionRequest(BaseModel):
+    status: str = Field(..., pattern="^(active|disabled|deleted)$")

@@ -15,8 +15,10 @@ sio = socketio.AsyncServer(
 )
 
 
-def verify_socket_token(token: str) -> dict:
+def verify_socket_token(token: str | None) -> dict | None:
     """Verify JWT token for socket connection"""
+    if not token:
+        return None
     try:
         payload = jwt.decode(
             token, settings.JWT_SECRET_KEY, algorithms=[settings.JWT_ALGORITHM]
@@ -33,11 +35,11 @@ user_sockets = {}  # user_id -> set of sids
 @sio.event
 async def connect(sid, environ, auth):
     """Handle client connection"""
-    if not auth or 'token' not in auth:
+    if not auth or not auth.get('token'):
         print(f"Connection rejected: No auth token for {sid}")
         return False
     
-    payload = verify_socket_token(auth['token'])
+    payload = verify_socket_token(auth.get('token'))
     if not payload:
         print(f"Connection rejected: Invalid token for {sid}")
         return False

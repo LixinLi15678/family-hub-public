@@ -4,7 +4,7 @@ AI agent business logic.
 Responsibilities:
 - Build system prompt from current DB context (categories, members, memories).
 - Call OpenRouter via openrouter_client.
-- Parse <action>…</action> blocks from LLM responses.
+- Parse <action>...</action> blocks from LLM responses.
 - Persist memories immediately when the LLM requests it.
 - Return structured action proposals for confirmation-first writes.
 """
@@ -53,7 +53,7 @@ def _load_agent_instructions() -> str:
 
 
 _CONTEXT_PROMPT_TEMPLATE = """\
-今天的日期：{today}
+今天的日期:{today}
 
 ## 当前发起用户
 {current_user}
@@ -64,7 +64,7 @@ _CONTEXT_PROMPT_TEMPLATE = """\
 ## 当前家庭成员
 {members}
 
-## 可用支出分类（请严格使用这些名称）
+## 可用支出分类(请严格使用这些名称)
 {categories}
 
 ## 当前可用商品
@@ -73,7 +73,7 @@ _CONTEXT_PROMPT_TEMPLATE = """\
 ## 当前旅行
 {trips}
 
-## 重要记忆与规则（必须遵守）
+## 重要记忆与规则(必须遵守)
 {memories}
 
 请结合上面的家庭上下文和系统说明决定是否输出动作块。
@@ -95,27 +95,27 @@ def _build_system_prompt(
     agent_name: str = DEFAULT_AGENT_NAME,
 ) -> str:
     members_text = "\n".join(
-        f"- {m['username']}（ID: {m['id']}，角色: {_role_label(m.get('role', 'member'))}）"
+        f"- {m['username']}(ID: {m['id']},角色: {_role_label(m.get('role', 'member'))})"
         for m in members
-    ) or "（暂无家庭成员）"
+    ) or "(暂无家庭成员)"
 
-    categories_text = "\n".join(f"- {c}" for c in categories) or "（暂无分类）"
+    categories_text = "\n".join(f"- {c}" for c in categories) or "(暂无分类)"
     current_role = current_user.get("role", "member") if current_user else "member"
     current_user_text = (
-        f"- {current_user['username']}（ID: {current_user['id']}，角色: {_role_label(current_role)}）"
+        f"- {current_user['username']}(ID: {current_user['id']},角色: {_role_label(current_role)})"
         if current_user
-        else "（未知，默认使用当前登录用户）"
+        else "(未知,默认使用当前登录用户)"
     )
 
-    memories_text = "\n".join(f"- {m}" for m in memories) or "（暂无记忆）"
+    memories_text = "\n".join(f"- {m}" for m in memories) or "(暂无记忆)"
     products_text = "\n".join(
-        f"- {p['name']}（ID: {p['id']}，{p['points_price']} 钻石，库存: {p['stock'] if p['stock'] is not None else '不限'}）"
+        f"- {p['name']}(ID: {p['id']},{p['points_price']} 钻石,库存: {p['stock'] if p['stock'] is not None else '不限'})"
         for p in (products or [])
-    ) or "（暂无商品）"
+    ) or "(暂无商品)"
     trips_text = "\n".join(
-        f"- {t['name']}（ID: {t['id']}，目的地: {t.get('destination') or '未填写'}）"
+        f"- {t['name']}(ID: {t['id']},目的地: {t.get('destination') or '未填写'})"
         for t in (trips or [])
-    ) or "（暂无旅行）"
+    ) or "(暂无旅行)"
 
     context_prompt = _CONTEXT_PROMPT_TEMPLATE.format(
         today=today,
@@ -127,7 +127,7 @@ def _build_system_prompt(
         trips=trips_text,
         memories=memories_text,
     )
-    return f"你当前对这个用户显示的名字是：{agent_name}。请用这个名字自称；不要强行使用默认名。\n\n{_load_agent_instructions()}\n\n---\n\n# 当前 Family Hub 上下文\n\n{context_prompt}"
+    return f"你当前对这个用户显示的名字是:{agent_name}。请用这个名字自称;不要强行使用默认名。\n\n{_load_agent_instructions()}\n\n---\n\n# 当前 Family Hub 上下文\n\n{context_prompt}"
 
 
 def _parse_action(content: str) -> tuple[str, Optional[dict]]:
@@ -139,25 +139,50 @@ def _parse_action(content: str) -> tuple[str, Optional[dict]]:
     represented as an explicit invalid_action so the chat endpoint can recover
     with a helpful message instead of silently treating it as plain text.
     """
-    match = _ACTION_RE.search(content)
-    if not match:
+    matches = list(_ACTION_RE.finditer(content))
+    if not matches:
         return content.strip(), None
 
-    clean_reply = (content[: match.start()] + content[match.end() :]).strip()
-    raw = match.group(1).strip()
-    try:
-        parsed = json.loads(raw)
-    except json.JSONDecodeError as exc:
-        logger.warning("AI returned malformed action JSON: %s", raw)
-        return clean_reply, {"type": "invalid_action", "error": f"动作 JSON 格式无效：{exc.msg}"}
+    clean_reply = _ACTION_RE.sub("", content).strip()
+    parsed_actions: list[dict] = []
+    for match in matches:
+        raw = match.group(1).strip()
+        try:
+            parsed = json.loads(raw)
+        except json.JSONDecodeError as exc:
+            logger.warning("AI returned malformed action JSON: %s", raw)
+            return clean_reply, {"type": "invalid_action", "error": f"动作 JSON 格式无效:{exc.msg}"}
 
-    if isinstance(parsed, list):
-        return clean_reply, {"type": "multi_action", "steps": parsed}
-    if isinstance(parsed, dict) and isinstance(parsed.get("actions"), list):
-        return clean_reply, {"type": "multi_action", "steps": parsed.get("actions")}
-    if not isinstance(parsed, dict):
+        if isinstance(parsed, list):
+            parsed_actions.extend(item for item in parsed if isinstance(item, dict))
+            continue
+        if isinstance(parsed, dict) and isinstance(parsed.get("actions"), list):
+            parsed_actions.extend(item for item in parsed.get("actions") if isinstance(item, dict))
+            continue
+        if isinstance(parsed, dict):
+            parsed_actions.append(parsed)
+            continue
         return clean_reply, {"type": "invalid_action", "error": "动作必须是 JSON 对象或对象数组"}
-    return clean_reply, parsed
+
+    if not parsed_actions:
+        return clean_reply, {"type": "invalid_action", "error": "动作必须是 JSON 对象或对象数组"}
+    if len(parsed_actions) == 1:
+        return clean_reply, parsed_actions[0]
+
+    # Some models occasionally emit multiple <action> blocks despite the prompt.
+    # Preserve the user's intended editable batch card by merging expense blocks.
+    if all(action.get("type") in {"create_expense", "create_expenses"} for action in parsed_actions):
+        expenses: list[dict] = []
+        for action in parsed_actions:
+            if action.get("type") == "create_expense":
+                expenses.append({k: v for k, v in action.items() if k != "type"})
+            else:
+                raw_expenses = action.get("expenses") or []
+                if isinstance(raw_expenses, list):
+                    expenses.extend(item for item in raw_expenses if isinstance(item, dict))
+        if expenses:
+            return clean_reply, {"type": "create_expenses", "expenses": expenses}
+    return clean_reply, {"type": "multi_action", "steps": parsed_actions}
 
 
 class AiAgentService:
@@ -327,7 +352,7 @@ class AiAgentService:
     ) -> ChatResponse:
         agent_name = (current_user.ai_agent_name or DEFAULT_AGENT_NAME).strip() or DEFAULT_AGENT_NAME
         if not current_user.family_id:
-            return ChatResponse(reply=f"请先加入或创建一个家庭，才能使用{agent_name}哦～")
+            return ChatResponse(reply=f"请先加入或创建一个家庭,才能使用{agent_name}哦~")
 
         family_id = current_user.family_id
         today = date.today().isoformat()
@@ -369,14 +394,14 @@ class AiAgentService:
         except ValueError as exc:
             # API key not configured
             logger.error("OpenRouter key missing: %s", exc)
-            return ChatResponse(reply="AI 服务尚未配置，请联系管理员设置 OPENROUTER_API_KEY。")
+            return ChatResponse(reply="AI 服务尚未配置,请联系管理员设置 OPENROUTER_API_KEY。")
         except Exception as exc:
             logger.error("OpenRouter call failed: %s", exc)
-            return ChatResponse(reply="AI 服务暂时不可用，请稍后再试～")
+            return ChatResponse(reply="AI 服务暂时不可用,请稍后再试~")
 
         if not isinstance(raw_reply, str) or not raw_reply.strip():
             logger.error("OpenRouter returned empty AI reply")
-            return ChatResponse(reply="AI 模型这次没有返回有效内容，请稍后重试，或换一种更短的说法。")
+            return ChatResponse(reply="AI 模型这次没有返回有效内容,请稍后重试,或换一种更短的说法。")
 
         clean_reply, action = _parse_action(raw_reply)
 
@@ -386,7 +411,10 @@ class AiAgentService:
         action_type = action.get("type")
 
         if action_type == "invalid_action":
-            return ChatResponse(reply=(clean_reply + "\n" if clean_reply else "") + f"我没能正确解析这次操作：{action.get('error') or '动作格式无效'}。请换一种说法，或把复杂任务拆短一点。")
+            return ChatResponse(reply=(clean_reply + "\n" if clean_reply else "") + f"我没能正确解析这次操作:{action.get('error') or '动作格式无效'}。请换一种说法,或把复杂任务拆短一点。")
+
+        action = self._resolve_split_usernames_in_action(action, members)
+        action_type = action.get("type")
 
         if action_type == "save_memory":
             content = (action.get("content") or "").strip()
@@ -398,7 +426,7 @@ class AiAgentService:
         if action_type == "query_expense_total":
             keyword = str(action.get("keyword") or "").strip()
             if not keyword:
-                return ChatResponse(reply=clean_reply or "你想查哪一项支出的总额？比如可以说：查一下狼人杀一共花了多少钱。")
+                return ChatResponse(reply=clean_reply or "你想查哪一项支出的总额?比如可以说:查一下狼人杀一共花了多少钱。")
             query_reply = await self._answer_expense_total_query(
                 family_id,
                 keyword=keyword,
@@ -428,10 +456,106 @@ class AiAgentService:
         if action_type in write_actions:
             proposal = self._build_action_proposal(action, today)
             if proposal is None:
-                return ChatResponse(reply=clean_reply or "这个操作还缺少关键信息，我需要你再补充一下。")
+                return ChatResponse(reply=clean_reply or "这个操作还缺少关键信息,我需要你再补充一下。")
             return ChatResponse(reply=clean_reply, pending_action=proposal)
 
         return ChatResponse(reply=clean_reply)
+
+    def _resolve_split_usernames_in_action(self, action: dict, members: list[dict]) -> dict:
+        """Resolve model-emitted split usernames to user IDs before proposal building."""
+        by_name = {
+            str(member.get("username") or "").strip().lower(): int(member["id"])
+            for member in members
+            if member.get("id") is not None and member.get("username")
+        }
+
+        def normalize_splits(container: dict) -> None:
+            splits = container.get("splits")
+            if not isinstance(splits, list):
+                return
+            for split in splits:
+                if not isinstance(split, dict) or split.get("user_id") not in (None, ""):
+                    continue
+                raw_name = split.get("username") or split.get("user_name") or split.get("member_name") or split.get("name")
+                username = str(raw_name or "").strip().lower()
+                if username and username in by_name:
+                    split["user_id"] = by_name[username]
+
+        def walk(node: dict) -> None:
+            action_type = node.get("type")
+            if action_type == "create_expense":
+                normalize_splits(node)
+            elif action_type == "create_expenses":
+                for item in node.get("expenses") or []:
+                    if isinstance(item, dict):
+                        normalize_splits(item)
+            elif action_type == "multi_action":
+                for step in node.get("steps") or []:
+                    if isinstance(step, dict):
+                        walk(step)
+
+        walk(action)
+        return action
+
+    def _normalize_action_splits_for_proposal(
+        self,
+        raw_splits: Optional[list[dict]],
+        amount: float,
+        *,
+        split_only: bool,
+    ) -> Optional[list[dict]]:
+        """Make AI split proposals usable in the editable confirmation card.
+
+        Models often understand "我和 X 均摊" but emit only participant IDs.
+        Infer equal shares for both normal split expenses and split-only
+        settlement records so the card can be confirmed immediately and still
+        remain editable before execution.
+        """
+        if not raw_splits:
+            return None
+        if not isinstance(raw_splits, list):
+            return None
+
+        rows: list[dict] = []
+        for entry in raw_splits:
+            if not isinstance(entry, dict):
+                continue
+            user_id = entry.get("user_id")
+            if user_id in (None, ""):
+                continue
+            try:
+                row = {
+                    "user_id": int(user_id),
+                    "share_amount": entry.get("share_amount"),
+                    "share_percentage": entry.get("share_percentage"),
+                }
+            except (TypeError, ValueError):
+                continue
+            rows.append(row)
+
+        if not rows:
+            return None
+
+        missing = [row for row in rows if row.get("share_amount") in (None, "")]
+        known_total = 0.0
+        for row in rows:
+            if row.get("share_amount") not in (None, ""):
+                try:
+                    row["share_amount"] = round(float(row["share_amount"]), 2)
+                    known_total += float(row["share_amount"])
+                except (TypeError, ValueError):
+                    row["share_amount"] = None
+                    missing.append(row)
+        if missing:
+            remaining = max(float(amount) - known_total, 0.0)
+            share = round((remaining if remaining > 0 else float(amount)) / len(missing), 2)
+            for row in missing:
+                row["share_amount"] = share
+        for row in rows:
+            if row.get("share_percentage") in (None, "") and amount:
+                row["share_percentage"] = round(float(row["share_amount"]) / float(amount) * 100, 2)
+
+        return rows
 
     def _build_action_proposal(self, action: dict, today: str) -> Optional[AgentActionProposal]:
         action_type = action.get("type")
@@ -452,22 +576,35 @@ class AiAgentService:
                         "summary": child.summary,
                         "payload": child.payload,
                     })
-                summary = "组合操作：" + "；".join(f"{i}. {step['summary']}" for i, step in enumerate(step_proposals, start=1))
+                # If the model emitted a multi_action that is only expense creation,
+                # present it as the richer batch-expense editor instead of a generic
+                # [object Object] steps field. This keeps AI accounting confirmations editable.
+                if all(step["type"] == "create_expense" for step in step_proposals):
+                    expenses = [step["payload"] for step in step_proposals]
+                    total = sum(float(item.get("amount") or 0) for item in expenses)
+                    return AgentActionProposal(
+                        type="create_expenses",
+                        summary=f"批量记录 {len(expenses)} 笔支出，总金额约 {total:.2f}（逐笔确认后执行）",
+                        payload={"expenses": expenses},
+                    )
+                summary = "组合操作：" + ";".join(f"{i}. {step['summary']}" for i, step in enumerate(step_proposals, start=1))
                 return AgentActionProposal(type="multi_action", summary=summary, payload={"steps": step_proposals})
 
             if action_type == "create_expense":
+                amount = float(action["amount"])
+                split_only = bool(action.get("split_only", False))
                 payload = ExpenseProposal(
-                    amount=float(action["amount"]),
+                    amount=amount,
                     currency_code=str(action.get("currency_code") or "CNY"),
                     category_name=str(action.get("category_name") or ""),
                     description=action.get("description"),
                     expense_date=str(action.get("expense_date") or today),
                     is_big_expense=bool(action.get("is_big_expense", False)),
-                    split_only=bool(action.get("split_only", False)),
-                    splits=action.get("splits"),
+                    split_only=split_only,
+                    splits=self._normalize_action_splits_for_proposal(action.get("splits"), amount, split_only=split_only),
                     payer_user_id=action.get("payer_user_id"),
                 ).model_dump()
-                summary = f"记录支出：{payload['currency_code']} {payload['amount']}，分类 {payload['category_name']}"
+                summary = f"记录支出:{payload['currency_code']} {payload['amount']},分类 {payload['category_name']}"
                 return AgentActionProposal(type="create_expense", summary=summary, payload=payload)
 
             if action_type == "create_expenses":
@@ -478,19 +615,21 @@ class AiAgentService:
                 for item in raw_expenses:
                     if not isinstance(item, dict):
                         return None
+                    amount = float(item["amount"])
+                    split_only = bool(item.get("split_only", False))
                     expenses.append(ExpenseProposal(
-                        amount=float(item["amount"]),
+                        amount=amount,
                         currency_code=str(item.get("currency_code") or action.get("currency_code") or "CNY"),
                         category_name=str(item.get("category_name") or ""),
                         description=item.get("description"),
                         expense_date=str(item.get("expense_date") or action.get("expense_date") or today),
                         is_big_expense=bool(item.get("is_big_expense", False)),
-                        split_only=bool(item.get("split_only", False)),
-                        splits=item.get("splits"),
+                        split_only=split_only,
+                        splits=self._normalize_action_splits_for_proposal(item.get("splits"), amount, split_only=split_only),
                         payer_user_id=item.get("payer_user_id"),
                     ).model_dump())
                 total = sum(float(item["amount"]) for item in expenses)
-                summary = f"批量记录 {len(expenses)} 笔支出，总金额约 {total:.2f}（逐笔确认后执行）"
+                summary = f"批量记录 {len(expenses)} 笔支出,总金额约 {total:.2f}(逐笔确认后执行)"
                 return AgentActionProposal(type="create_expenses", summary=summary, payload={"expenses": expenses})
 
             if action_type == "create_todo":
@@ -503,7 +642,7 @@ class AiAgentService:
                     "assigned_to": action.get("assigned_to"),
                     "due_date": action.get("due_date"),
                 }
-                return AgentActionProposal(type="create_todo", summary=f"添加待办：{title}", payload=payload)
+                return AgentActionProposal(type="create_todo", summary=f"添加待办:{title}", payload=payload)
 
             if action_type == "create_product":
                 name = str(action.get("name") or "").strip()
@@ -517,7 +656,7 @@ class AiAgentService:
                     "stock": action.get("stock"),
                     "image_url": action.get("image_url"),
                 }
-                return AgentActionProposal(type="create_product", summary=f"上架商品：{name}（{points_price} 钻石）", payload=payload)
+                return AgentActionProposal(type="create_product", summary=f"上架商品:{name}({points_price} 钻石)", payload=payload)
 
             if action_type == "purchase_product":
                 product_id = action.get("product_id")
@@ -526,7 +665,7 @@ class AiAgentService:
                     return None
                 payload = {"product_id": product_id, "product_name": product_name}
                 target = product_name or f"ID {product_id}"
-                return AgentActionProposal(type="purchase_product", summary=f"购买商品：{target}", payload=payload)
+                return AgentActionProposal(type="purchase_product", summary=f"购买商品:{target}", payload=payload)
 
             if action_type == "create_trip":
                 name = str(action.get("name") or "").strip()
@@ -540,7 +679,7 @@ class AiAgentService:
                     "total_budget": action.get("total_budget"),
                     "currency_code": action.get("currency_code") or "CNY",
                 }
-                return AgentActionProposal(type="create_trip", summary=f"添加旅行：{name}", payload=payload)
+                return AgentActionProposal(type="create_trip", summary=f"添加旅行:{name}", payload=payload)
 
             if action_type == "create_trip_budget":
                 category = str(action.get("category") or "").strip()
@@ -555,7 +694,7 @@ class AiAgentService:
                     "category": category,
                     "budget_amount": amount,
                 }
-                return AgentActionProposal(type="create_trip_budget", summary=f"添加旅行预算：{trip_name or trip_id} / {category} / {amount}", payload=payload)
+                return AgentActionProposal(type="create_trip_budget", summary=f"添加旅行预算:{trip_name or trip_id} / {category} / {amount}", payload=payload)
 
             if action_type == "remove_family_member":
                 user_id = action.get("user_id")
@@ -564,7 +703,7 @@ class AiAgentService:
                     return None
                 payload = {"user_id": user_id, "username": username}
                 target = username or f"ID {user_id}"
-                return AgentActionProposal(type="remove_family_member", summary=f"移除家庭成员：{target}", payload=payload)
+                return AgentActionProposal(type="remove_family_member", summary=f"移除家庭成员:{target}", payload=payload)
 
             if action_type == "update_member_role":
                 user_id = action.get("user_id")
@@ -594,11 +733,103 @@ class AiAgentService:
                 target = payload.get("name") or payload.get("title") or payload.get("id") or payload.get("expense_id") or payload.get("todo_id") or payload.get("product_id") or payload.get("trip_id") or ""
                 return AgentActionProposal(type=action_type, summary=f"{generic_write_actions[action_type]} {target}".strip(), payload=payload)
         except (TypeError, ValueError, KeyError) as exc:
-            logger.warning("Could not parse AI action proposal: %s — %s", action, exc)
+            logger.warning("Could not parse AI action proposal: %s - %s", action, exc)
             return None
         return None
 
     # ── Expense execution ────────────────────────────────────────────────────
+
+    async def _normalize_expense_splits(
+        self,
+        family_id: int,
+        raw_splits: Optional[list[dict]],
+        *,
+        split_only: bool,
+        amount: float,
+    ) -> list[dict]:
+        """Validate AI-proposed split rows without letting malformed model JSON crash writes.
+
+        Older/model-generated proposals may include partial split objects such as
+        `{user_id: 2}` without `share_amount`. For both normal split expenses and
+        split-only settlement records, missing share amounts are inferred equally.
+        Invalid rows on split-only records remain user-visible 422s because the
+        split rows are the whole write.
+        """
+        if not raw_splits:
+            if split_only:
+                raise ValueError("仅分摊结算需要提供分摊成员和金额")
+            return []
+
+        valid_splits: list[dict] = []
+        missing_share_rows: list[dict] = []
+        known_total = 0.0
+        for split_entry in raw_splits:
+            if not isinstance(split_entry, dict):
+                if split_only:
+                    raise ValueError("分摊信息格式不正确")
+                continue
+            user_id = split_entry.get("user_id")
+            share_amount = split_entry.get("share_amount")
+            if user_id in (None, ""):
+                if split_only:
+                    raise ValueError("分摊信息不完整:缺少成员")
+                continue
+            if share_amount in (None, ""):
+                try:
+                    normalized = {
+                        "user_id": int(user_id),
+                        "share_amount": None,
+                        "share_percentage": split_entry.get("share_percentage"),
+                    }
+                except (TypeError, ValueError):
+                    if split_only:
+                        raise ValueError("分摊信息不正确:成员无效")
+                    continue
+                missing_share_rows.append(normalized)
+                valid_splits.append(normalized)
+                continue
+            try:
+                normalized = {
+                    "user_id": int(user_id),
+                    "share_amount": float(share_amount),
+                    "share_percentage": split_entry.get("share_percentage"),
+                }
+            except (TypeError, ValueError):
+                if split_only:
+                    raise ValueError("分摊信息不正确:成员或金额无效")
+                continue
+            if normalized["share_amount"] <= 0:
+                if split_only:
+                    raise ValueError("分摊金额必须大于 0")
+                continue
+            known_total += float(normalized["share_amount"])
+            valid_splits.append(normalized)
+
+        if missing_share_rows:
+            remaining = max(float(amount) - known_total, 0.0)
+            share = round((remaining if remaining > 0 else float(amount)) / len(missing_share_rows), 2)
+            for row in missing_share_rows:
+                row["share_amount"] = share
+                if row.get("share_percentage") in (None, "") and amount:
+                    row["share_percentage"] = round(share / float(amount) * 100, 2)
+
+        if split_only and not valid_splits:
+            raise ValueError("仅分摊结算需要至少一条有效分摊明细")
+
+        if valid_splits:
+            split_user_ids = {split["user_id"] for split in valid_splits}
+            split_users_result = await self._db.execute(
+                select(User.id).where(
+                    User.id.in_(list(split_user_ids)),
+                    User.family_id == family_id,
+                )
+            )
+            valid_split_ids = {int(r[0]) for r in split_users_result.all()}
+            invalid_split_ids = sorted(split_user_ids - valid_split_ids)
+            if invalid_split_ids:
+                raise ValueError(f"分摊成员不存在或不在家庭中: {invalid_split_ids}")
+
+        return valid_splits
 
     async def execute_expense(
         self,
@@ -618,29 +849,36 @@ class AiAgentService:
         family_id = current_user.family_id
 
         # Resolve category by name
+        category_name = (proposal.category_name or "").strip()
+        if not category_name:
+            raise ValueError("支出分类不能为空")
+
         cat_result = await self._db.execute(
             select(ExpenseCategory).where(
                 ExpenseCategory.family_id == family_id,
-                ExpenseCategory.name == proposal.category_name,
+                ExpenseCategory.name == category_name,
             )
         )
         category = cat_result.scalar_one_or_none()
         if not category:
-            # Fallback: pick any category to avoid blocking, but log the gap
+            # Fallback: pick the first partial match to avoid crashing on multiple fuzzy matches.
             logger.warning(
                 "Category '%s' not found for family %s; attempting partial match",
-                proposal.category_name,
+                category_name,
                 family_id,
             )
             cat_result2 = await self._db.execute(
-                select(ExpenseCategory).where(
+                select(ExpenseCategory)
+                .where(
                     ExpenseCategory.family_id == family_id,
-                    ExpenseCategory.name.ilike(f"%{proposal.category_name}%"),
+                    ExpenseCategory.name.ilike(f"%{category_name}%"),
                 )
+                .order_by(ExpenseCategory.sort_order, ExpenseCategory.id)
+                .limit(1)
             )
-            category = cat_result2.scalar_one_or_none()
+            category = cat_result2.scalars().first()
             if not category:
-                raise ValueError(f"找不到支出分类：{proposal.category_name}")
+                raise ValueError(f"找不到支出分类:{category_name}")
 
         # Resolve currency by code
         cur_result = await self._db.execute(
@@ -648,7 +886,7 @@ class AiAgentService:
         )
         currency = cur_result.scalar_one_or_none()
         if not currency:
-            raise ValueError(f"不支持的货币代码：{proposal.currency_code}")
+            raise ValueError(f"不支持的货币代码:{proposal.currency_code}")
 
         is_big_expense = proposal.is_big_expense or bool(category.is_big_expense)
 
@@ -672,6 +910,13 @@ class AiAgentService:
         except ValueError:
             expense_date_parsed = date.today()
 
+        normalized_splits = await self._normalize_expense_splits(
+            family_id,
+            proposal.splits,
+            split_only=bool(proposal.split_only),
+            amount=float(proposal.amount),
+        )
+
         expense = Expense(
             family_id=family_id,
             category_id=category.id,
@@ -687,12 +932,12 @@ class AiAgentService:
         await self._db.flush()
 
         # Add splits if provided
-        if proposal.splits:
-            for split_entry in proposal.splits:
+        if normalized_splits:
+            for split_entry in normalized_splits:
                 split = ExpenseSplit(
                     expense_id=expense.id,
-                    user_id=int(split_entry["user_id"]),
-                    share_amount=float(split_entry["share_amount"]),
+                    user_id=split_entry["user_id"],
+                    share_amount=split_entry["share_amount"],
                     share_percentage=split_entry.get("share_percentage"),
                 )
                 self._db.add(split)
@@ -704,8 +949,8 @@ class AiAgentService:
             await rebuild_expense_diamond_spends(self._db, expense)
 
         # Sync split-only allocations if applicable
-        if expense.split_only and proposal.splits:
-            await sync_split_only_allocations(self._db, expense)
+        if expense.split_only and normalized_splits:
+            await sync_split_only_allocations(self._db, int(expense.id))
 
         await invalidate_family_expense_cache(family_id)
 
@@ -794,7 +1039,7 @@ class AiAgentService:
         if handler:
             return await handler(current_user, payload)
 
-        raise ValueError(f"不支持的 AI 动作：{action_type}")
+        raise ValueError(f"不支持的 AI 动作:{action_type}")
 
     async def _execute_multi_action(self, current_user: User, payload: dict) -> tuple[Optional[int], str]:
         steps = payload.get("steps") or []
@@ -818,12 +1063,12 @@ class AiAgentService:
                     AgentActionProposal(type=str(step_type), summary=str(step.get("summary") or step_type), payload=step_payload),
                 )
             except Exception as exc:
-                raise ValueError(f"组合操作第 {index} 步失败（{step.get('summary') or step_type}）：{exc}") from exc
+                raise ValueError(f"组合操作第 {index} 步失败({step.get('summary') or step_type}):{exc}") from exc
             if step_type == "create_trip" and obj_id:
                 created_trip_id = int(obj_id)
             last_id = obj_id
             messages.append(f"{index}. {message}")
-        return last_id, "组合操作已完成：" + "；".join(messages)
+        return last_id, "组合操作已完成:" + ";".join(messages)
 
     async def _resolve_family_user_id(self, family_id: int, user_id: Optional[int], fallback: int) -> int:
         if not user_id:
@@ -853,7 +1098,7 @@ class AiAgentService:
             .order_by(Trip.created_at.desc())
         )
         if not trip:
-            raise ValueError(f"找不到旅行：{name}")
+            raise ValueError(f"找不到旅行:{name}")
         return trip
 
     async def _execute_create_todo(self, current_user: User, payload: dict) -> Todo:
@@ -920,7 +1165,7 @@ class AiAgentService:
         if not product:
             raise ValueError("找不到可购买的商品")
         if current_user.points_balance < product.points_price:
-            raise ValueError(f"钻石不足：需要 {product.points_price}，当前 {current_user.points_balance}")
+            raise ValueError(f"钻石不足:需要 {product.points_price},当前 {current_user.points_balance}")
         if product.stock is not None and product.stock <= 0:
             raise ValueError("商品库存不足")
         if product.stock is not None:
@@ -957,7 +1202,7 @@ class AiAgentService:
             raise ValueError("旅行结束日期不能早于开始日期")
         currency = await self._resolve_currency(payload.get("currency_code") or "CNY")
         if payload.get("currency_code") and not currency:
-            raise ValueError(f"不支持的货币代码：{payload.get('currency_code')}")
+            raise ValueError(f"不支持的货币代码:{payload.get('currency_code')}")
         trip = Trip(
             family_id=family_id,
             name=name,
@@ -1006,7 +1251,7 @@ class AiAgentService:
             user = await self._db.scalar(select(User).where(User.family_id == family_id, User.username.ilike(f"%{name}%")))
             if user:
                 return int(user.id)
-            raise ValueError(f"找不到家庭成员：{name}")
+            raise ValueError(f"找不到家庭成员:{name}")
         if fallback is None:
             raise ValueError("缺少用户")
         return int(fallback)
@@ -1066,7 +1311,7 @@ class AiAgentService:
             rows = (await self._db.execute(select(ChoreCompletion, Chore.name, User.username).join(Chore).join(User, User.id == ChoreCompletion.completed_by).where(Chore.family_id == family_id).order_by(ChoreCompletion.completed_at.desc()).limit(int(action.get("limit") or 10)))).all()
             if not rows:
                 return ChatResponse(reply="最近还没有家务完成记录。")
-            return ChatResponse(reply="最近家务历史：\n" + "\n".join(f"- {name}：{user} 完成，+{c.points_earned} 钻石，{c.completed_at:%Y-%m-%d %H:%M}" for c, name, user in rows))
+            return ChatResponse(reply="最近家务历史:\n" + "\n".join(f"- {name}:{user} 完成,+{c.points_earned} 钻石,{c.completed_at:%Y-%m-%d %H:%M}" for c, name, user in rows))
         if t == "query_expense_stats":
             start = self._parse_iso_date(action.get("start_date"), None)
             end = self._parse_iso_date(action.get("end_date"), None)
@@ -1075,13 +1320,13 @@ class AiAgentService:
             if end: q = q.where(Expense.expense_date <= end)
             rows = (await self._db.execute(q.group_by(ExpenseCategory.name).order_by(func.sum(Expense.amount).desc()))).all()
             total = sum(float(v or 0) for _, v in rows)
-            return ChatResponse(reply=(f"支出合计：{total:.2f}\n" + "\n".join(f"- {name}：{float(v or 0):.2f}" for name, v in rows)) if rows else "没有查到符合条件的支出。")
+            return ChatResponse(reply=(f"支出合计:{total:.2f}\n" + "\n".join(f"- {name}:{float(v or 0):.2f}" for name, v in rows)) if rows else "没有查到符合条件的支出。")
         if t == "query_income_stats":
             year = int(action.get("year") or date.today().year); month = action.get("month")
             q = select(func.coalesce(func.sum(Income.amount), 0)).where(Income.family_id == family_id, func.extract("year", Income.income_date) == year)
             if month: q = q.where(func.extract("month", Income.income_date) == int(month))
             total = float(await self._db.scalar(q) or 0)
-            return ChatResponse(reply=f"收入统计：{year}{f'-{int(month):02d}' if month else ''} 合计 {total:.2f}。")
+            return ChatResponse(reply=f"收入统计:{year}{f'-{int(month):02d}' if month else ''} 合计 {total:.2f}。")
         if t == "query_trip_budgets":
             trip = await self._resolve_trip(family_id, action.get("trip_id"), action.get("trip_name"))
             budget_rows = (
@@ -1128,22 +1373,22 @@ class AiAgentService:
         if t == "query_trip_stats":
             trip = await self._resolve_trip(family_id, action.get("trip_id"), action.get("trip_name"))
             rows = (await self._db.execute(select(func.coalesce(func.sum(TripExpense.amount), 0), func.count(TripExpense.id)).where(TripExpense.trip_id == trip.id))).one()
-            return ChatResponse(reply=f"{trip.name} 旅行统计：支出合计 {float(rows[0] or 0):.2f}，共 {rows[1]} 笔；预算 {float(trip.total_budget or 0):.2f}。")
+            return ChatResponse(reply=f"{trip.name} 旅行统计:支出合计 {float(rows[0] or 0):.2f},共 {rows[1]} 笔;预算 {float(trip.total_budget or 0):.2f}。")
         if t == "query_family_members":
             rows = (await self._db.execute(select(User).where(User.family_id == family_id).order_by(User.role.desc(), User.username))).scalars().all()
-            return ChatResponse(reply="家庭成员：\n" + "\n".join(f"- {u.username}（ID {u.id}，{u.role}，钻石 {u.points_balance}）" for u in rows))
+            return ChatResponse(reply="家庭成员:\n" + "\n".join(f"- {u.username}(ID {u.id},{u.role},钻石 {u.points_balance})" for u in rows))
         if t == "query_user_points":
             return ChatResponse(reply=f"你当前有 {current_user.points_balance} 钻石。")
         if t == "query_point_transactions":
             rows = (await self._db.execute(select(PointTransaction).where(PointTransaction.user_id == current_user.id).order_by(PointTransaction.created_at.desc()).limit(int(action.get("limit") or 10)))).scalars().all()
-            return ChatResponse(reply="最近钻石交易：\n" + "\n".join(f"- {tx.created_at:%Y-%m-%d} {tx.amount:+d}：{tx.description or tx.type}，余额 {tx.balance_after}" for tx in rows) if rows else "暂无钻石交易记录。")
+            return ChatResponse(reply="最近钻石交易:\n" + "\n".join(f"- {tx.created_at:%Y-%m-%d} {tx.amount:+d}:{tx.description or tx.type},余额 {tx.balance_after}" for tx in rows) if rows else "暂无钻石交易记录。")
         if t == "query_export_link":
             kind = action.get("kind") or "monthly-report"
             year = int(action.get("year") or date.today().year); month = int(action.get("month") or date.today().month)
             if kind == "expenses": url = "/api/v1/export/expenses"
             elif kind == "incomes": url = "/api/v1/export/incomes"
             else: url = f"/api/v1/export/monthly-report?year={year}&month={month}"
-            return ChatResponse(reply=f"可以从这个导出接口下载：{url}")
+            return ChatResponse(reply=f"可以从这个导出接口下载:{url}")
         return None
 
     async def _execute_create_shopping_list(self, current_user: User, payload: dict):
@@ -1222,7 +1467,7 @@ class AiAgentService:
         self._db.add(completion); await self._db.flush(); current_user.points_balance += chore.points_reward
         self._db.add(PointTransaction(user_id=current_user.id, amount=chore.points_reward, type="chore", reference_id=completion.id, balance_after=current_user.points_balance, description=f"AI完成家务: {chore.name}"))
         if chore.recurrence == "once": chore.is_active = False
-        await self._db.flush(); return int(completion.id), "家务已完成，钻石已发放"
+        await self._db.flush(); return int(completion.id), "家务已完成,钻石已发放"
 
     async def _execute_create_income(self, current_user: User, payload: dict):
         currency = await self._resolve_currency(payload.get("currency_code") or "CNY")
@@ -1327,7 +1572,7 @@ class AiAgentService:
 
     async def _execute_generate_family_invite(self, current_user: User, payload: dict):
         import secrets, string
-        family = await self._get_family_obj(int(current_user.family_id)); family.invite_code = ''.join(secrets.choice(string.ascii_uppercase + string.digits) for _ in range(8)); await self._db.flush(); return None, f"新的家庭邀请码：{family.invite_code}"
+        family = await self._get_family_obj(int(current_user.family_id)); family.invite_code = ''.join(secrets.choice(string.ascii_uppercase + string.digits) for _ in range(8)); await self._db.flush(); return None, f"新的家庭邀请码:{family.invite_code}"
 
     async def _execute_join_family(self, current_user: User, payload: dict):
         code = str(payload.get("invite_code") or "").strip().upper(); family = await self._db.scalar(select(Family).where(Family.invite_code == code))
@@ -1345,7 +1590,7 @@ class AiAgentService:
         last_reward = current_user.last_daily_login_reward_date
         if str(last_reward or "") == today_str: return int(current_user.id), "今天已经签到过了"
         amount = int(payload.get("amount") or 10); current_user.points_balance += amount; current_user.last_daily_login_reward_date = today_str
-        self._db.add(PointTransaction(user_id=current_user.id, amount=amount, type="bonus", balance_after=current_user.points_balance, description="AI每日签到")); await self._db.flush(); return int(current_user.id), f"签到成功，获得 {amount} 钻石"
+        self._db.add(PointTransaction(user_id=current_user.id, amount=amount, type="bonus", balance_after=current_user.points_balance, description="AI每日签到")); await self._db.flush(); return int(current_user.id), f"签到成功,获得 {amount} 钻石"
 
     async def _execute_refresh_exchange_rates(self, current_user: User, payload: dict):
         from app.models.currency import ExchangeRate
@@ -1369,7 +1614,7 @@ class AiAgentService:
 
     async def _execute_remove_family_member(self, current_user: User, payload: dict):
         if current_user.role not in ("admin", "super_admin"):
-            raise ValueError("权限不足：只有管理员才能移除家庭成员")
+            raise ValueError("权限不足:只有管理员才能移除家庭成员")
         family_id = int(current_user.family_id)
         user_id = payload.get("user_id")
         username = str(payload.get("username") or "").strip() or None
@@ -1394,7 +1639,7 @@ class AiAgentService:
 
     async def _execute_update_member_role(self, current_user: User, payload: dict):
         if current_user.role != "super_admin":
-            raise ValueError("权限不足：只有超级管理员才能修改成员角色")
+            raise ValueError("权限不足:只有超级管理员才能修改成员角色")
         family_id = int(current_user.family_id)
         user_id = payload.get("user_id")
         username = str(payload.get("username") or "").strip() or None

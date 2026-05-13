@@ -53,6 +53,7 @@ watch(pendingAction, async (action) => {
     await Promise.all([
       categories.value.length ? Promise.resolve() : expenseStore.fetchCategories(),
       currencies.value.length ? Promise.resolve() : expenseStore.fetchCurrencies(),
+      familyMembers.value.length ? Promise.resolve() : userStore.fetchFamilyMembers(),
     ])
   }
   await scrollToBottom()
@@ -69,6 +70,11 @@ const flatCategories = computed(() => {
   walk(categories.value)
   return result
 })
+
+const memberOptions = computed(() => familyMembers.value.map((member) => ({
+  id: member.user_id,
+  label: member.nickname || member.username || member.user?.username || `用户 ${member.user_id}`,
+})))
 
 const currencyOptions = computed(() => {
   const loaded = currencies.value.map((currency) => ({
@@ -167,7 +173,7 @@ function fieldLabel(key: string): string {
     description: '备注',
     expense_date: '日期',
     is_big_expense: '大额支出',
-    split_only: '仅分摊',
+    split_only: '仅用作分摊结算',
     payer_user_id: '付款人ID',
     title: '标题',
     assigned_to: '分配给ID',
@@ -198,6 +204,11 @@ function expenseItems() {
   return Array.isArray(expenses) ? expenses as Record<string, any>[] : []
 }
 
+function multiActionSteps() {
+  const steps = pendingAction.value?.payload?.steps
+  return Array.isArray(steps) ? steps as Record<string, any>[] : []
+}
+
 function removeExpenseItem(index: number) {
   const expenses = pendingAction.value?.payload?.expenses
   if (!Array.isArray(expenses)) return
@@ -217,6 +228,40 @@ function addExpenseItem() {
     split_only: false,
     splits: null,
     payer_user_id: null,
+  })
+}
+
+function shouldShowSplitEditor(expense: Record<string, any>) {
+  return Boolean(expense.split_only) || (Array.isArray(expense.splits) && expense.splits.length > 0)
+}
+
+function splitRows(expense: Record<string, any>) {
+  if (!Array.isArray(expense.splits)) expense.splits = []
+  return expense.splits as Record<string, any>[]
+}
+
+function addSplitRow(expense: Record<string, any>) {
+  const rows = splitRows(expense)
+  const used = new Set(rows.map((row) => Number(row.user_id)))
+  const nextMember = memberOptions.value.find((member) => !used.has(Number(member.id))) || memberOptions.value[0]
+  rows.push({ user_id: nextMember?.id ?? null, share_amount: 0, share_percentage: null })
+}
+
+function removeSplitRow(expense: Record<string, any>, index: number) {
+  splitRows(expense).splice(index, 1)
+}
+
+function splitEvenly(expense: Record<string, any>) {
+  const rows = splitRows(expense)
+  if (!rows.length) {
+    memberOptions.value.forEach((member) => rows.push({ user_id: member.id, share_amount: 0, share_percentage: null }))
+  }
+  if (!rows.length) return
+  const amount = Number(expense.amount || 0)
+  const share = Math.round((amount / rows.length) * 100) / 100
+  rows.forEach((row) => {
+    row.share_amount = share
+    row.share_percentage = amount > 0 ? Math.round((share / amount) * 10000) / 100 : null
   })
 }
 
@@ -430,8 +475,26 @@ function isUserMessage(msg: AiChatMessage) {
             </label>
             <label class="ai-panel__confirm-check">
               <input v-model="pendingAction.payload.split_only" type="checkbox" />
-              <span>仅分摊结算（默认不勾选）</span>
+              <span>仅用作分摊结算（不计入统计）</span>
             </label>
+            <div v-if="shouldShowSplitEditor(pendingAction.payload)" class="ai-panel__split-editor">
+              <div class="ai-panel__split-editor-header">
+                <span>均摊/分摊成员</span>
+                <div>
+                  <button class="ai-panel__mini-btn" type="button" @click="addSplitRow(pendingAction.payload)">添加成员</button>
+                  <button class="ai-panel__mini-btn" type="button" @click="splitEvenly(pendingAction.payload)">平均分摊</button>
+                </div>
+              </div>
+              <div v-for="(split, splitIndex) in splitRows(pendingAction.payload)" :key="splitIndex" class="ai-panel__split-row">
+                <select v-model.number="split.user_id" class="ai-panel__confirm-input">
+                  <option :value="null">选择成员</option>
+                  <option v-for="member in memberOptions" :key="member.id" :value="member.id">{{ member.label }}</option>
+                </select>
+                <input v-model.number="split.share_amount" class="ai-panel__confirm-input ai-panel__confirm-input--amount" type="number" step="0.01" placeholder="分摊金额" />
+                <button class="ai-panel__mini-btn ai-panel__mini-btn--danger" type="button" @click="removeSplitRow(pendingAction.payload, splitIndex)">删除</button>
+              </div>
+              <div v-if="!splitRows(pendingAction.payload).length" class="ai-panel__split-empty">尚未添加分摊成员，可点“平均分摊”。</div>
+            </div>
           </template>
 
           <template v-else-if="pendingAction.type === 'create_expenses'">
@@ -495,8 +558,26 @@ function isUserMessage(msg: AiChatMessage) {
               </label>
               <label class="ai-panel__confirm-check">
                 <input v-model="expense.split_only" type="checkbox" />
-                <span>仅分摊结算（默认不勾选）</span>
+                <span>仅用作分摊结算（不计入统计）</span>
               </label>
+              <div v-if="shouldShowSplitEditor(expense)" class="ai-panel__split-editor">
+                <div class="ai-panel__split-editor-header">
+                  <span>均摊/分摊成员</span>
+                  <div>
+                    <button class="ai-panel__mini-btn" type="button" @click="addSplitRow(expense)">添加成员</button>
+                    <button class="ai-panel__mini-btn" type="button" @click="splitEvenly(expense)">平均分摊</button>
+                  </div>
+                </div>
+                <div v-for="(split, splitIndex) in splitRows(expense)" :key="splitIndex" class="ai-panel__split-row">
+                  <select v-model.number="split.user_id" class="ai-panel__confirm-input">
+                    <option :value="null">选择成员</option>
+                    <option v-for="member in memberOptions" :key="member.id" :value="member.id">{{ member.label }}</option>
+                  </select>
+                  <input v-model.number="split.share_amount" class="ai-panel__confirm-input ai-panel__confirm-input--amount" type="number" step="0.01" placeholder="分摊金额" />
+                  <button class="ai-panel__mini-btn ai-panel__mini-btn--danger" type="button" @click="removeSplitRow(expense, splitIndex)">删除</button>
+                </div>
+                <div v-if="!splitRows(expense).length" class="ai-panel__split-empty">尚未添加分摊成员，可点“平均分摊”。</div>
+              </div>
             </div>
           </template>
 
@@ -544,6 +625,16 @@ function isUserMessage(msg: AiChatMessage) {
                 <option value="admin">管理员</option>
                 <option value="member">普通成员</option>
               </select>
+            </div>
+          </template>
+
+          <template v-else-if="String(pendingAction.type) === 'multi_action'">
+            <div class="ai-panel__batch-toolbar">
+              <span>共 {{ multiActionSteps().length }} 个步骤</span>
+            </div>
+            <div v-for="(step, index) in multiActionSteps()" :key="index" class="ai-panel__action-step">
+              <strong>第 {{ index + 1 }} 步：{{ actionTitle(step.type) }}</strong>
+              <p>{{ step.summary }}</p>
             </div>
           </template>
 
@@ -1015,7 +1106,8 @@ function isUserMessage(msg: AiChatMessage) {
 
   &__confirm-card {
     background: white;
-    max-height: min(72vh, 620px);
+    height: min(66dvh, 720px);
+    max-height: min(66dvh, 720px);
     display: flex;
     flex-direction: column;
     border-radius: $radius-lg;
@@ -1180,6 +1272,53 @@ function isUserMessage(msg: AiChatMessage) {
     }
   }
 
+  &__split-editor {
+    display: flex;
+    flex-direction: column;
+    gap: $spacing-xs;
+    padding: $spacing-sm;
+    border-radius: $radius-sm;
+    background: rgba($info, 0.08);
+    border: 1px solid rgba($info, 0.18);
+  }
+
+  &__split-editor-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: $spacing-sm;
+    font-size: $font-size-caption;
+    font-weight: $font-weight-medium;
+    color: $text-primary;
+
+    > div {
+      display: flex;
+      gap: $spacing-xs;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .dark-mode & { color: $dark-text; }
+  }
+
+  &__split-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 120px auto;
+    gap: $spacing-xs;
+    align-items: center;
+
+    @media (max-width: 480px) {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  &__split-empty {
+    font-size: $font-size-caption;
+    color: $text-secondary;
+
+    .dark-mode & { color: $dark-text-secondary; }
+  }
+
   &__confirm-card-actions {
     display: flex;
     gap: $spacing-sm;
@@ -1229,6 +1368,29 @@ function isUserMessage(msg: AiChatMessage) {
     color: $text-secondary;
 
     .dark-mode & { color: $dark-text-secondary; }
+  }
+
+  &__action-step {
+    padding: $spacing-sm;
+    border-radius: $radius-sm;
+    background: rgba($primary, 0.06);
+    border: 1px solid rgba($primary, 0.12);
+    font-size: $font-size-small;
+    color: $text-primary;
+
+    p {
+      margin: $spacing-xs 0 0;
+      color: $text-secondary;
+      font-size: $font-size-caption;
+    }
+
+    .dark-mode & {
+      color: $dark-text;
+      background: rgba($primary-light, 0.08);
+      border-color: rgba($primary-light, 0.16);
+
+      p { color: $dark-text-secondary; }
+    }
   }
 
   &__expense-item {

@@ -3,7 +3,7 @@ Expense, Income, and Category models
 """
 from datetime import datetime, date
 from typing import Optional
-from sqlalchemy import String, Integer, Numeric, Boolean, Date, DateTime, ForeignKey, Text, UniqueConstraint, JSON
+from sqlalchemy import String, Integer, Numeric, Boolean, Date, DateTime, ForeignKey, Text, UniqueConstraint, JSON, Index
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -110,6 +110,61 @@ class ExpenseDiamondSpend(Base):
         return f"<ExpenseDiamondSpend(expense_id={self.expense_id}, user_id={self.user_id}, diamonds={self.diamonds})>"
 
 
+class ExpenseMerchantRule(Base):
+    """Family-level merchant classification rule learned from confirmed imports."""
+    __tablename__ = "expense_merchant_rules"
+    __table_args__ = (
+        UniqueConstraint("family_id", "merchant_key", name="uq_expense_merchant_rule_family_key"),
+        Index("ix_expense_merchant_rules_family_active", "family_id", "is_active"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    family_id: Mapped[int] = mapped_column(ForeignKey("families.id"), nullable=False, index=True)
+    merchant_key: Mapped[str] = mapped_column(String(160), nullable=False)
+    display_merchant: Mapped[str] = mapped_column(String(255), nullable=False)
+    category_id: Mapped[int] = mapped_column(ForeignKey("expense_categories.id"), nullable=False)
+    user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id"), nullable=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    confidence: Mapped[float] = mapped_column(Numeric(4, 2), nullable=False, default=0.95)
+    match_count: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    created_by: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    category = relationship("ExpenseCategory", foreign_keys=[category_id])
+    user = relationship("User", foreign_keys=[user_id])
+    creator = relationship("User", foreign_keys=[created_by])
+    def __repr__(self) -> str:
+        return f"<ExpenseMerchantRule(id={self.id}, merchant='{self.display_merchant}', active={self.is_active})>"
+
+
+
+
+class ExpenseImportIgnoreRule(Base):
+    """Family-level rule for transactions that should stay out of import selection."""
+    __tablename__ = "expense_import_ignore_rules"
+    __table_args__ = (
+        UniqueConstraint("family_id", "merchant_key", name="uq_expense_import_ignore_rule_family_key"),
+        Index("ix_expense_import_ignore_rules_family_active", "family_id", "is_active"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    family_id: Mapped[int] = mapped_column(ForeignKey("families.id"), nullable=False, index=True)
+    merchant_key: Mapped[str] = mapped_column(String(160), nullable=False)
+    display_merchant: Mapped[str] = mapped_column(String(255), nullable=False)
+    reason: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    match_count: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    created_by: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    creator = relationship("User", foreign_keys=[created_by])
+
+    def __repr__(self) -> str:
+        return f"<ExpenseImportIgnoreRule(id={self.id}, merchant='{self.display_merchant}', active={self.is_active})>"
+
+
 class ExpenseImportBatch(Base):
     """Uploaded bill/statement import batch for review before creating expenses."""
     __tablename__ = "expense_import_batches"
@@ -156,6 +211,9 @@ class ExpenseImportRow(Base):
     fingerprint: Mapped[Optional[str]] = mapped_column(String(64), nullable=True, index=True)
     suggested_category_id: Mapped[Optional[int]] = mapped_column(ForeignKey("expense_categories.id"), nullable=True)
     suggested_user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id"), nullable=True)
+    suggestion_source: Mapped[str] = mapped_column(String(30), nullable=False, default="fallback")
+    suggestion_confidence: Mapped[float] = mapped_column(Numeric(4, 2), nullable=False, default=0.50)
+    needs_review: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     duplicate_status: Mapped[str] = mapped_column(String(20), nullable=False, default="none")
     duplicate_expense_id: Mapped[Optional[int]] = mapped_column(ForeignKey("expenses.id"), nullable=True)
     error_message: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
@@ -170,6 +228,79 @@ class ExpenseImportRow(Base):
 
     def __repr__(self) -> str:
         return f"<ExpenseImportRow(id={self.id}, amount={self.amount}, date={self.transaction_date})>"
+
+
+class ExpenseSyncConnection(Base):
+    """Family-level external transaction sync connection.
+
+    This is provider-neutral for now. Real Plaid/Finicity credentials can be
+    attached later; stage 2 starts by letting synced transactions flow into the
+    same pending-review import queue used by file imports.
+    """
+    __tablename__ = "expense_sync_connections"
+    __table_args__ = (
+        UniqueConstraint("family_id", "owner_user_id", "provider", "external_account_id", name="uq_expense_sync_connection_owner_provider_account"),
+        Index("ix_expense_sync_connections_family_status", "family_id", "status"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    family_id: Mapped[int] = mapped_column(ForeignKey("families.id"), nullable=False, index=True)
+    created_by: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
+    owner_user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
+    configured_by: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id"), nullable=True, index=True)
+    setup_source: Mapped[str] = mapped_column(String(20), nullable=False, default="self")
+    provider: Mapped[str] = mapped_column(String(30), nullable=False, default="manual")
+    institution_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    account_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    account_mask: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)
+    external_account_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    access_token: Mapped[Optional[str]] = mapped_column(String(512), nullable=True)
+    provider_item_id: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="active")
+    sync_cursor: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    sync_start_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    last_sync_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    last_error: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    creator = relationship("User", foreign_keys=[created_by])
+    owner = relationship("User", foreign_keys=[owner_user_id])
+    configurer = relationship("User", foreign_keys=[configured_by])
+
+    def __repr__(self) -> str:
+        return f"<ExpenseSyncConnection(id={self.id}, provider='{self.provider}', status='{self.status}')>"
+
+
+class ExpenseSyncLog(Base):
+    """Audit log for each transaction sync attempt."""
+    __tablename__ = "expense_sync_logs"
+    __table_args__ = (
+        Index("ix_expense_sync_logs_connection_created", "connection_id", "created_at"),
+        Index("ix_expense_sync_logs_family_created", "family_id", "created_at"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    family_id: Mapped[int] = mapped_column(ForeignKey("families.id"), nullable=False, index=True)
+    connection_id: Mapped[int] = mapped_column(ForeignKey("expense_sync_connections.id"), nullable=False, index=True)
+    batch_id: Mapped[Optional[int]] = mapped_column(ForeignKey("expense_import_batches.id", ondelete="SET NULL"), nullable=True, index=True)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="success")
+    provider: Mapped[str] = mapped_column(String(30), nullable=False)
+    started_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    finished_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    fetched_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    created_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    duplicate_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    error_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    message: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    raw_data: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+    connection = relationship("ExpenseSyncConnection")
+    batch = relationship("ExpenseImportBatch")
+
+    def __repr__(self) -> str:
+        return f"<ExpenseSyncLog(id={self.id}, connection_id={self.connection_id}, status='{self.status}')>"
 
 
 class Income(Base):

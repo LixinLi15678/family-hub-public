@@ -38,7 +38,12 @@ async def chat_completion(messages: list[dict], model: Optional[str] = None) -> 
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 break
-            per_request_timeout = max(1.0, min(settings.OPENROUTER_MODEL_TIMEOUT_SECONDS, remaining))
+            # Bound each model attempt separately. A slow/free endpoint should
+            # not consume the entire API request budget before fallbacks can run.
+            per_request_timeout = max(
+                1.0,
+                min(settings.OPENROUTER_MODEL_ATTEMPT_TIMEOUT_SECONDS, remaining),
+            )
             try:
                 response = await client.post(
                     f"{settings.OPENROUTER_BASE_URL}/chat/completions",
@@ -52,6 +57,7 @@ async def chat_completion(messages: list[dict], model: Optional[str] = None) -> 
                         "model": current_model,
                         "messages": messages,
                         "max_tokens": 800,
+                        "temperature": 0.2,
                     },
                     timeout=httpx.Timeout(per_request_timeout, connect=min(settings.OPENROUTER_CONNECT_TIMEOUT_SECONDS, per_request_timeout)),
                 )

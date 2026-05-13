@@ -15,6 +15,7 @@ import {
   Clock3,
   UserMinus,
   UserCog,
+  Landmark,
 } from 'lucide-vue-next'
 import DefaultLayout from '@/layouts/DefaultLayout.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
@@ -47,11 +48,38 @@ const reasonInputs = reactive<Record<number, string>>({})
 const couponNameInputs = reactive<Record<number, string>>({})
 const couponQtyInputs = reactive<Record<number, number>>({})
 const couponDescInputs = reactive<Record<number, string>>({})
+const accountingSync = ref<any | null>(null)
+const memberSearch = ref('')
+const syncStatusFilter = ref<'all' | 'active' | 'disabled' | 'failed' | 'none'>('all')
 
 const members = computed(() => memberCenter.value?.members || [])
 const levelEffectTiers = computed(() => memberCenter.value?.level_effect_tiers || [])
 const operationLogs = computed(() => memberCenter.value?.recent_operations || [])
 const canManageAdmins = computed(() => !!memberCenter.value?.can_manage_admins)
+const providerStatuses = computed(() => accountingSync.value?.providers || [])
+const accountingMembers = computed(() => accountingSync.value?.members || [])
+const configuredProviderCount = computed(() => providerStatuses.value.filter((provider: any) => provider.configured).length)
+const accountingSummary = computed(() => {
+  const connections = accountingMembers.value.flatMap((member: any) => member.connections || [])
+  return {
+    members: accountingMembers.value.length,
+    connections: connections.length,
+    active: connections.filter((item: any) => item.status === 'active').length,
+    disabled: connections.filter((item: any) => item.status === 'disabled').length,
+    failed: connections.filter((item: any) => item.latest_log?.status === 'failed' || item.last_error).length,
+  }
+})
+const filteredMembers = computed(() => {
+  const query = memberSearch.value.trim().toLowerCase()
+  return members.value.filter((member) => {
+    const syncs = syncConnectionsFor(member.user_id)
+    const matchesQuery = !query || `${member.username} ${member.email}`.toLowerCase().includes(query)
+    const matchesStatus = syncStatusFilter.value === 'all'
+      || (syncStatusFilter.value === 'none' && syncs.length === 0)
+      || syncs.some((connection: any) => syncStatusFilter.value === 'failed' ? connection.last_error || connection.latest_log?.status === 'failed' : connection.status === syncStatusFilter.value)
+    return matchesQuery && matchesStatus
+  })
+})
 
 function initMemberForms() {
   members.value.forEach((member) => {
@@ -64,16 +92,74 @@ function initMemberForms() {
   })
 }
 
+async function loadAccountingSync() {
+  const response = await adminApi.getAccountingSync()
+  accountingSync.value = response.data.data || response.data
+}
+
 async function loadMemberCenter() {
   isLoading.value = true
   try {
-    const response = await adminApi.getMemberCenter()
-    memberCenter.value = response.data.data || response.data
+    const [memberResponse] = await Promise.all([
+      adminApi.getMemberCenter(),
+      loadAccountingSync().catch(() => undefined),
+    ])
+    memberCenter.value = memberResponse.data.data || memberResponse.data
     initMemberForms()
   } catch (err: any) {
     uiStore.showError(err?.detail || '加载管理员数据失败')
   } finally {
     isLoading.value = false
+  }
+}
+
+function syncMember(userId: number): any {
+  return (accountingSync.value?.members || []).find((item: any) => item.user_id === userId)
+}
+
+function syncConnectionsFor(userId: number): any[] {
+  return syncMember(userId)?.connections || []
+}
+
+function shortId(value?: string): string {
+  if (!value) return '无指纹'
+  return value.length > 8 ? value.slice(0, 8) : value
+}
+
+function setupSourceLabel(connection: any): string {
+  return connection.setup_source === 'admin' ? '管理员代配置' : '用户自助配置'
+}
+
+function providerLabel(key: string): string {
+  return providerStatuses.value.find((item: any) => item.provider === key)?.display_name || key
+}
+
+function providerConfigured(key: string): boolean {
+  return !!providerStatuses.value.find((item: any) => item.provider === key)?.configured
+}
+
+function syncSummary(userId: number): string {
+  const connections = syncConnectionsFor(userId)
+  if (!connections.length) return '未配置同步账户'
+  const active = connections.filter((item: any) => item.status === 'active').length
+  return `${connections.length} 个账户 · ${active} 个启用`
+}
+
+async function updateAdminSyncConnection(connection: any, status: 'active' | 'disabled' | 'deleted') {
+  if (status === 'deleted' && !window.confirm(`确认删除同步账户“${connection.account_name}”吗？历史导入、支出和日志会保留。`)) return
+  isSaving.value = true
+  try {
+    if (status === 'deleted') {
+      await adminApi.deleteSyncConnection(connection.id)
+    } else {
+      await adminApi.updateSyncConnection(connection.id, { status })
+    }
+    uiStore.showSuccess(status === 'deleted' ? '同步账户已删除' : '同步账户已更新')
+    await loadAccountingSync()
+  } catch (err: any) {
+    uiStore.showError(err?.detail || '更新同步账户失败')
+  } finally {
+    isSaving.value = false
   }
 }
 
@@ -258,6 +344,61 @@ onMounted(async () => {
           </p>
         </BaseCard>
 
+        <div class="admin-tools__overview-grid">
+          <BaseCard variant="elevated" padding="md" class="admin-tools__metric-card">
+            <span>成员数</span>
+            <strong>{{ accountingSummary.members }}</strong>
+            <small>家庭成员配置覆盖</small>
+          </BaseCard>
+          <BaseCard variant="elevated" padding="md" class="admin-tools__metric-card">
+            <span>同步账户</span>
+            <strong>{{ accountingSummary.connections }}</strong>
+            <small>{{ accountingSummary.active }} 启用 · {{ accountingSummary.disabled }} 停用</small>
+          </BaseCard>
+          <BaseCard variant="elevated" padding="md" class="admin-tools__metric-card" :class="{ 'admin-tools__metric-card--danger': accountingSummary.failed > 0 }">
+            <span>异常账户</span>
+            <strong>{{ accountingSummary.failed }}</strong>
+            <small>最近同步失败或有错误</small>
+          </BaseCard>
+          <BaseCard variant="elevated" padding="md" class="admin-tools__metric-card">
+            <span>Provider</span>
+            <strong>{{ configuredProviderCount }}/{{ providerStatuses.length }}</strong>
+            <small>真实银行接入准备状态</small>
+          </BaseCard>
+        </div>
+
+        <BaseCard variant="elevated" padding="lg" class="admin-tools__provider-card">
+          <div class="admin-tools__section-title">
+            <Landmark :size="18" />
+            <span>AI 记账 Provider 接入状态</span>
+          </div>
+          <div class="admin-tools__provider-grid">
+            <div v-for="provider in providerStatuses" :key="provider.provider" class="admin-tools__provider-item" :class="{ 'admin-tools__provider-item--ready': provider.configured }">
+              <strong>{{ provider.display_name }}</strong>
+              <span>{{ provider.configured ? '已配置' : '未配置' }}</span>
+              <small v-if="!provider.configured">缺少：{{ provider.missing_env?.join(', ') || '实现接入' }}</small>
+              <small v-else>可用于真实银行账户同步</small>
+            </div>
+          </div>
+        </BaseCard>
+
+        <BaseCard variant="elevated" padding="lg" class="admin-tools__filters">
+          <div class="admin-tools__section-title">
+            <UserCog :size="18" />
+            <span>成员与同步账户筛选</span>
+          </div>
+          <div class="admin-tools__filter-row">
+            <input v-model="memberSearch" type="search" placeholder="搜索成员姓名或邮箱" />
+            <select v-model="syncStatusFilter">
+              <option value="all">全部成员</option>
+              <option value="active">有启用账户</option>
+              <option value="disabled">有停用账户</option>
+              <option value="failed">有同步异常</option>
+              <option value="none">未配置账户</option>
+            </select>
+          </div>
+        </BaseCard>
+
         <BaseCard variant="elevated" padding="lg" class="admin-tools__lab">
           <div class="admin-tools__section-title">
             <Wand2 :size="18" />
@@ -303,7 +444,7 @@ onMounted(async () => {
 
         <template v-else>
           <BaseCard
-            v-for="member in members"
+            v-for="member in filteredMembers"
             :key="member.user_id"
             variant="elevated"
             padding="lg"
@@ -356,6 +497,37 @@ onMounted(async () => {
                 <UserMinus :size="14" />
                 移除成员
               </BaseButton>
+            </div>
+
+            <div class="admin-tools__sync-box">
+              <div class="admin-tools__coupon-title">
+                <Landmark :size="14" />
+                <span>AI 记账同步配置</span>
+                <small>{{ syncSummary(member.user_id) }}</small>
+              </div>
+
+              <div v-if="syncConnectionsFor(member.user_id).length" class="admin-tools__sync-list">
+                <div v-for="connection in syncConnectionsFor(member.user_id)" :key="connection.id" class="admin-tools__sync-item">
+                  <div>
+                    <strong>{{ connection.account_name }}</strong>
+                    <em :class="providerConfigured(connection.provider) ? 'admin-tools__ready-badge' : 'admin-tools__warn-badge'">{{ connection.provider }}</em>
+                    <span>{{ providerLabel(connection.provider) }} · {{ connection.institution_name }} · {{ connection.account_mask ? `尾号 ${connection.account_mask}` : '未设置尾号' }} · {{ connection.status }}</span>
+                    <span>归属 #{{ connection.owner_user_id }} · {{ setupSourceLabel(connection) }} · 指纹 {{ shortId(connection.external_account_id) }}</span>
+                    <small v-if="connection.latest_log"><Activity :size="12" /> 拉取 {{ connection.latest_log.fetched_count }} · 新增 {{ connection.latest_log.created_count }} · 重复 {{ connection.latest_log.duplicate_count }} · 错误 {{ connection.latest_log.error_count }}</small>
+                    <small v-if="connection.last_error" class="admin-tools__sync-error">{{ connection.last_error }}</small>
+                  </div>
+                  <div class="admin-tools__coupon-actions">
+                    <button type="button" class="admin-tools__icon-btn" :disabled="isSaving" @click="updateAdminSyncConnection(connection, connection.status === 'active' ? 'disabled' : 'active')">
+                      {{ connection.status === 'active' ? '停' : '启' }}
+                    </button>
+                    <button type="button" class="admin-tools__icon-btn admin-tools__icon-btn--danger" :disabled="isSaving" @click="updateAdminSyncConnection(connection, 'deleted')">
+                      <Trash2 :size="14" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div v-else class="admin-tools__empty-coupons">该成员还没有同步账户</div>
+
             </div>
 
             <div class="admin-tools__editor-grid">
@@ -539,6 +711,85 @@ onMounted(async () => {
   }
 }
 
+
+.admin-tools__overview-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: $spacing-md;
+
+  @include tablet {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.admin-tools__metric-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  span, small { color: $text-secondary; font-size: $font-size-caption; }
+  strong { color: $text-primary; font-size: 1.8rem; }
+
+  &--danger strong { color: $error; }
+}
+
+.admin-tools__provider-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: $spacing-sm;
+
+  @include tablet { grid-template-columns: 1fr; }
+}
+
+.admin-tools__provider-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: $spacing-sm;
+  border: 1px solid rgba($warning, 0.26);
+  border-radius: $radius-md;
+  background: rgba($warning, 0.06);
+
+  span { color: $warning; font-weight: $font-weight-bold; font-size: $font-size-caption; }
+  small { color: $text-secondary; font-size: $font-size-caption; }
+
+  &--ready {
+    border-color: rgba($success, 0.26);
+    background: rgba($success, 0.06);
+    span { color: $success; }
+  }
+}
+
+.admin-tools__filter-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  gap: $spacing-md;
+
+  @include tablet { grid-template-columns: 1fr; }
+
+  input, select {
+    width: 100%;
+    padding: $spacing-sm $spacing-md;
+    border: 1px solid rgba($text-light, 0.2);
+    border-radius: $radius-sm;
+    background: white;
+    color: $text-primary;
+  }
+}
+
+.admin-tools__ready-badge,
+.admin-tools__warn-badge {
+  display: inline-flex;
+  width: fit-content;
+  padding: 2px 6px;
+  border-radius: $radius-pill;
+  font-size: $font-size-caption;
+  font-style: normal;
+}
+
+.admin-tools__ready-badge { color: $success; background: rgba($success, 0.12); }
+.admin-tools__warn-badge { color: $warning; background: rgba($warning, 0.12); }
+
 .admin-tools__lab-grid {
   display: grid;
   gap: $spacing-md;
@@ -692,6 +943,50 @@ onMounted(async () => {
   display: flex;
   gap: $spacing-sm;
   flex-wrap: wrap;
+}
+
+
+.admin-tools__sync-box {
+  border: 1px solid rgba($primary, 0.18);
+  border-radius: $radius-md;
+  padding: $spacing-md;
+  background: rgba($primary, 0.05);
+}
+
+.admin-tools__sync-list {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-xs;
+  margin: $spacing-sm 0;
+}
+
+.admin-tools__sync-item {
+  @include flex-between;
+  gap: $spacing-sm;
+  border: 1px solid rgba($text-light, 0.16);
+  border-radius: $radius-sm;
+  padding: $spacing-sm;
+  background: rgba(255, 255, 255, 0.55);
+
+  > div:first-child {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  span, small {
+    color: $text-secondary;
+    font-size: $font-size-caption;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+}
+
+.admin-tools__sync-error {
+  color: $error !important;
 }
 
 .admin-tools__coupon-title {

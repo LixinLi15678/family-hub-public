@@ -226,11 +226,37 @@ export interface CreateIncome {
   reserve_value?: number
 }
 
+export interface MailTodoProvider {
+  provider: 'gmail' | 'qq' | '163'
+  label: string
+  imap_host: string
+  imap_port: number
+  credential_hint: string
+}
+
+export interface MailTodoAccount {
+  id: number
+  family_id: number
+  created_by: number
+  assigned_to: number
+  assigned_to_user?: UserBriefResponse
+  provider: 'gmail' | 'qq' | '163'
+  email: string
+  imap_host: string
+  imap_port: number
+  is_enabled: boolean
+  unread_only: boolean
+  last_sync_at?: string
+  last_error?: string
+  created_at: string
+  updated_at: string
+}
+
 export interface ExpenseImportRow {
   id: number
   batch_id: number
   row_index: number
-  status: 'pending' | 'error' | 'imported' | 'skipped'
+  status: 'pending' | 'error' | 'imported' | 'skipped' | 'ignored'
   expense_id?: number
   transaction_date?: string
   amount?: number
@@ -241,6 +267,9 @@ export interface ExpenseImportRow {
   fingerprint?: string
   suggested_category_id?: number
   suggested_user_id?: number
+  suggestion_source: 'merchant_rule' | 'provider' | 'keyword' | 'fallback' | 'ai'
+  suggestion_confidence: number
+  needs_review: boolean
   duplicate_status: 'none' | 'existing' | 'in_batch'
   duplicate_expense_id?: number
   error_message?: string
@@ -255,7 +284,7 @@ export interface ExpenseImportBatch {
   source: string
   filename?: string
   file_type: string
-  status: 'pending' | 'partial' | 'imported'
+  status: 'pending' | 'partial' | 'imported' | 'failed' | 'rolled_back' | 'skipped'
   total_rows: number
   valid_rows: number
   duplicate_rows: number
@@ -274,7 +303,105 @@ export interface ExpenseImportConfirmItem {
   description?: string
   expense_date?: string
   amount?: number
+  split_user_ids?: number[]
   import_duplicate?: boolean
+}
+
+export interface ExpenseImportSmartReviewItem {
+  row_id: number
+  confidence: number
+  source: string
+  reason: string
+}
+
+export interface ExpenseImportMerchantGroup {
+  merchant: string
+  count: number
+  total_amount: number
+  category_id?: number
+  user_id?: number
+  source: string
+  confidence: number
+}
+
+export interface ExpenseImportSmartReview {
+  auto_confirmable_count: number
+  auto_confirmable_total: number
+  duplicate_count: number
+  error_count: number
+  items: ExpenseImportSmartReviewItem[]
+  merchant_groups: ExpenseImportMerchantGroup[]
+  summary: string
+}
+
+export interface ExpenseSyncProvider {
+  provider: string
+  display_name: string
+  configured: boolean
+  missing_env: string[]
+  sandbox_supported: boolean
+  environment?: 'sandbox' | 'development' | 'production' | string
+}
+
+export interface ExpenseSyncConnection {
+  id: number
+  family_id: number
+  created_by: number
+  provider: string
+  institution_name: string
+  account_name: string
+  account_mask?: string
+  external_account_id: string
+  provider_item_id?: string
+  status: 'active' | 'disabled' | 'deleted' | 'error'
+  sync_cursor?: string
+  sync_start_date?: string
+  last_sync_at?: string
+  last_error?: string
+  created_at: string
+  updated_at: string
+}
+
+export interface ExpenseSyncConnectionCreate {
+  provider?: string
+  institution_name: string
+  account_name: string
+  account_mask?: string
+  external_account_id?: string
+  sync_start_date?: string
+}
+
+export interface ExpenseSyncTransactionInput {
+  transaction_date: string
+  amount: number
+  currency_code?: string
+  description?: string
+  merchant?: string
+  external_id?: string
+  provider_category?: string
+}
+
+export interface ExpenseSyncLog {
+  id: number
+  family_id: number
+  connection_id: number
+  batch_id?: number
+  status: 'running' | 'success' | 'failed'
+  provider: string
+  started_at: string
+  finished_at?: string
+  fetched_count: number
+  created_count: number
+  duplicate_count: number
+  error_count: number
+  message?: string
+  created_at: string
+}
+
+export interface ExpenseSyncRunResponse {
+  connection: ExpenseSyncConnection
+  batch?: ExpenseImportBatch | null
+  log: ExpenseSyncLog
 }
 
 // ----------------------------------------
@@ -858,4 +985,25 @@ export interface AiMemory {
   id: number
   content: string
   created_at: string
+}
+
+
+export interface ExpenseMerchantRule {
+  id: number
+  family_id: number
+  merchant_key: string
+  display_merchant: string
+  category_id: number
+  user_id?: number
+  is_active: boolean
+  confidence: number
+  match_count: number
+  created_by: number
+  created_at: string
+  updated_at: string
+}
+
+export interface ExpenseImportPendingResponse {
+  batches: ExpenseImportBatch[]
+  rows: ExpenseImportRow[]
 }

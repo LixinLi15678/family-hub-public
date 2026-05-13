@@ -339,9 +339,35 @@ export const expenseApi = {
   settleAllSplits: () => api.post('/expenses/splits/settle-all'),
 }
 
+export const expenseSyncApi = {
+  listProviders: () => api.get('/expense-syncs/providers'),
+  createPlaidLinkToken: () => api.post('/expense-syncs/plaid/link-token'),
+  exchangePlaidPublicToken: (publicToken: string, options?: { sync_start_date?: string; institution_name?: string }) =>
+    api.post('/expense-syncs/plaid/exchange', { public_token: publicToken, ...options }),
+  listConnections: () => api.get('/expense-syncs/connections'),
+  createConnection: (data: { provider?: string; institution_name: string; account_name: string; account_mask?: string; external_account_id?: string }) =>
+    api.post('/expense-syncs/connections', data),
+  updateConnection: (connectionId: number, data: { status?: 'active' | 'disabled'; account_name?: string; sync_start_date?: string }) =>
+    api.patch(`/expense-syncs/connections/${connectionId}`, data),
+  deleteConnection: (connectionId: number) => api.delete(`/expense-syncs/connections/${connectionId}`),
+  listLogs: (connectionId: number, limit = 20) => api.get(`/expense-syncs/connections/${connectionId}/logs`, { params: { limit } }),
+  syncConnection: (connectionId: number, transactions?: {
+    transaction_date: string
+    amount: number
+    currency_code?: string
+    description?: string
+    merchant?: string
+    external_id?: string
+    provider_category?: string
+  }[]) => api.post(`/expense-syncs/connections/${connectionId}/sync`, { transactions }),
+}
+
 export const expenseImportApi = {
   listBatches: (limit = 20) => api.get('/expense-imports', { params: { limit } }),
+  getPendingReview: (limit = 100) => api.get('/expense-imports/pending/review', { params: { limit } }),
   getBatch: (batchId: number) => api.get(`/expense-imports/${batchId}`),
+  deleteBatch: (batchId: number) => api.delete(`/expense-imports/${batchId}`),
+  rollbackBatch: (batchId: number) => api.post(`/expense-imports/${batchId}/rollback`),
   uploadFile: (file: File, source = 'auto') => {
     const form = new FormData()
     form.append('file', file)
@@ -351,6 +377,11 @@ export const expenseImportApi = {
       timeout: 30000,
     })
   },
+  listMerchantRules: (includeDisabled = false) => api.get('/expense-imports/merchant-rules', { params: { include_disabled: includeDisabled } }),
+  updateMerchantRule: (ruleId: number, data: { category_id?: number; user_id?: number; is_active?: boolean }) =>
+    api.patch(`/expense-imports/merchant-rules/${ruleId}`, data),
+  getSmartReview: (batchId: number) => api.get(`/expense-imports/${batchId}/smart-review`),
+  ignoreRow: (batchId: number, rowId: number) => api.post(`/expense-imports/${batchId}/rows/${rowId}/ignore`),
   confirmBatch: (batchId: number, items: {
     row_id: number
     category_id: number
@@ -359,6 +390,7 @@ export const expenseImportApi = {
     description?: string
     expense_date?: string
     amount?: number
+    split_user_ids?: number[]
     import_duplicate?: boolean
   }[]) => api.post(`/expense-imports/${batchId}/confirm`, { items }),
 }
@@ -619,6 +651,29 @@ export const todoApi = {
   completeTodo: (id: number) => api.post(`/todos/${id}/complete`),
 }
 
+// Mail Todo API
+export const mailTodoApi = {
+  listProviders: () => api.get('/mail-todos/providers'),
+  listAccounts: () => api.get('/mail-todos/accounts'),
+  createAccount: (data: {
+    provider: 'gmail' | 'qq' | '163'
+    email: string
+    password: string
+    assigned_to: number
+    is_enabled?: boolean
+    unread_only?: boolean
+  }) => api.post('/mail-todos/accounts', data),
+  updateAccount: (accountId: number, data: {
+    password?: string
+    assigned_to?: number
+    is_enabled?: boolean
+    unread_only?: boolean
+  }) => api.patch(`/mail-todos/accounts/${accountId}`, data),
+  deleteAccount: (accountId: number) => api.delete(`/mail-todos/accounts/${accountId}`),
+  testAccount: (accountId: number) => api.post(`/mail-todos/accounts/${accountId}/test`),
+  syncAccount: (accountId: number) => api.post(`/mail-todos/accounts/${accountId}/sync`, undefined, { timeout: 90000 }),
+}
+
 // AI Agent API
 export const aiAgentApi = {
   chat: (messages: { role: string; content: string }[]) =>
@@ -694,6 +749,14 @@ export const adminApi = {
       data: AdminRemoveMemberResponse
       message: string
     }>(`/admin/members/${userId}`),
+
+  getAccountingSync: () => api.get('/admin/accounting/sync'),
+  createMemberSyncConnection: (userId: number, data: { provider?: string; institution_name: string; account_name: string; account_mask?: string; external_account_id?: string }) =>
+    api.post(`/admin/members/${userId}/accounting/sync-connections`, data),
+  updateSyncConnection: (connectionId: number, data: { status: 'active' | 'disabled' | 'deleted' }) =>
+    api.patch(`/admin/accounting/sync-connections/${connectionId}`, data),
+  deleteSyncConnection: (connectionId: number) =>
+    api.delete(`/admin/accounting/sync-connections/${connectionId}`),
 }
 
 // Export API

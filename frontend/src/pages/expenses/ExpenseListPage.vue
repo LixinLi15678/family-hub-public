@@ -24,6 +24,7 @@ import BaseModal from '@/components/common/BaseModal.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import LoadingSpinner from '@/components/common/LoadingSpinner.vue'
 import Avatar from '@/components/common/Avatar.vue'
+import ExpenseImportPanel from '@/components/expenses/ExpenseImportPanel.vue'
 import { useUserStore } from '@/stores/user'
 import {
   formatCurrency,
@@ -92,6 +93,7 @@ const filterSplitUserId = ref<number>(0)
 const filterUserMatchMode = ref<'or' | 'and'>('or')
 const searchKeyword = ref('')
 const loadMoreTrigger = ref<HTMLElement | null>(null)
+const activeTab = ref<'expenses' | 'pending'>('expenses')
 let loadMoreObserver: IntersectionObserver | null = null
 
 // Export state
@@ -388,7 +390,7 @@ function navigateToIncome() {
 }
 
 function navigateToImport() {
-  router.push('/expenses/import')
+  activeTab.value = 'pending'
 }
 
 function getCategoryById(id: number) {
@@ -712,6 +714,16 @@ function teardownLoadMoreObserver() {
         </BaseButton>
       </div>
 
+      <div class="expense-list__tabs">
+        <button :class="{ active: activeTab === 'expenses' }" @click="activeTab = 'expenses'">支出明细</button>
+        <button :class="{ active: activeTab === 'pending' }" @click="activeTab = 'pending'">待确认账单</button>
+      </div>
+
+      <template v-if="activeTab === 'pending'">
+        <ExpenseImportPanel embedded />
+      </template>
+
+      <template v-else>
       <!-- Filters -->
       <BaseCard variant="outlined" padding="md" class="expense-list__filters">
         <div class="filters">
@@ -1049,6 +1061,7 @@ function teardownLoadMoreObserver() {
           </div>
         </div>
       </BaseModal>
+      </template>
     </div>
   </DefaultLayout>
 
@@ -1207,6 +1220,37 @@ function teardownLoadMoreObserver() {
     
     @include tablet {
       flex-wrap: wrap;
+    }
+  }
+
+  &__tabs {
+    display: inline-flex;
+    gap: 8px;
+    padding: 6px;
+    border: 1px solid rgba($text-light, 0.22);
+    border-radius: 999px;
+    background: white;
+    margin-bottom: $spacing-lg;
+
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 8px 14px;
+      background: transparent;
+      color: $text-secondary;
+      cursor: pointer;
+      @include transition;
+
+      &.active {
+        background: $primary;
+        color: white;
+        box-shadow: 0 8px 20px rgba($primary, 0.25);
+      }
+    }
+
+    .dark-mode & {
+      background: $dark-card;
+      border-color: rgba(255, 255, 255, 0.10);
     }
   }
 

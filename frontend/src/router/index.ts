@@ -34,6 +34,7 @@ const TripDetailPage = () => import('@/pages/trips/TripDetailPage.vue')
 const TripStatsPage = () => import('@/pages/trips/TripStatsPage.vue')
 const SettingsPage = () => import('@/pages/SettingsPage.vue')
 const AdminToolsPage = () => import('@/pages/settings/AdminToolsPage.vue')
+const MailTodoSettingsPage = () => import('@/pages/settings/MailTodoSettingsPage.vue')
 
 const routes: RouteRecordRaw[] = [
   // ----------------------------------------
@@ -214,6 +215,12 @@ const routes: RouteRecordRaw[] = [
     name: 'AdminTools',
     component: AdminToolsPage,
     meta: { requiresAuth: true, title: '管理员功能' },
+  },
+  {
+    path: '/settings/mail-todos',
+    name: 'MailTodoSettings',
+    component: MailTodoSettingsPage,
+    meta: { requiresAuth: true, title: '邮件自动待办' },
   },
 
   // 404 Not Found

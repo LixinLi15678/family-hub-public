@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import get_db
 from app.models.user import User
 from app.models.currency import Currency
-from app.models.expense import Expense, ExpenseCategory, ExpenseSplit, Income
+from app.models.expense import Expense, ExpenseCategory, ExpenseSplit, ExpenseImportBatch, ExpenseImportRow, Income
 from app.services.level_service import rebuild_expense_diamond_spends, delete_expense_diamond_spends
 from app.services.split_allocation_service import sync_split_only_allocations, delete_split_only_allocations
 from app.services.exchange_rate_service import convert_to_usd
@@ -680,7 +680,32 @@ async def delete_expense(
     # Remove expense-derived diamond spend (level progression)
     await delete_expense_diamond_spends(db, int(expense.id))
 
+    import_rows_result = await db.execute(
+        select(ExpenseImportRow).where(ExpenseImportRow.expense_id == int(expense.id))
+    )
+    linked_import_rows = import_rows_result.scalars().all()
+    linked_batch_ids = {row.batch_id for row in linked_import_rows}
+    for row in linked_import_rows:
+        row.status = "rolled_back"
+        row.expense_id = None
+        row.needs_review = False
+
     await db.delete(expense)
+    await db.flush()
+
+    for batch_id in linked_batch_ids:
+        batch = await db.get(ExpenseImportBatch, batch_id)
+        if not batch:
+            continue
+        batch.imported_rows = await db.scalar(
+            select(func.count()).select_from(ExpenseImportRow).where(
+                ExpenseImportRow.batch_id == batch_id,
+                ExpenseImportRow.status == "imported",
+            )
+        ) or 0
+        if batch.imported_rows == 0 and batch.status in {"imported", "partial"}:
+            batch.status = "rolled_back"
+            batch.imported_at = None
 
     # 清除支出趋势缓存
     await invalidate_family_expense_cache(current_user.family_id)

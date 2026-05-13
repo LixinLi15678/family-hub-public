@@ -22,7 +22,7 @@ from sqlalchemy.orm import selectinload
 
 from app.database import get_db
 from app.models.currency import Currency
-from app.models.expense import Expense, ExpenseCategory, ExpenseImportBatch, ExpenseImportRow
+from app.models.expense import Expense, ExpenseCategory, ExpenseImportBatch, ExpenseImportRow, ExpenseMerchantRule, ExpenseSplit, ExpenseSyncLog
 from app.models.user import User
 from app.schemas.common import SuccessResponse
 from app.schemas.expense import (
@@ -30,9 +30,16 @@ from app.schemas.expense import (
     ExpenseImportConfirmRequest,
     ExpenseImportConfirmResponse,
     ExpenseImportRowResponse,
+    ExpenseImportPendingResponse,
+    ExpenseImportSmartReviewItem,
+    ExpenseImportSmartReviewResponse,
+    ExpenseImportMerchantGroup,
+    ExpenseMerchantRuleResponse,
+    ExpenseMerchantRuleUpdate,
 )
-from app.services.level_service import rebuild_expense_diamond_spends
-from app.services.split_allocation_service import sync_split_only_allocations
+from app.services.accounting_ai_service import AccountingAiService
+from app.services.level_service import rebuild_expense_diamond_spends, delete_expense_diamond_spends
+from app.services.split_allocation_service import sync_split_only_allocations, delete_split_only_allocations
 from app.utils.cache import invalidate_family_expense_cache
 from app.utils.security import get_current_user
 from app.utils.seed_data import seed_expense_categories
@@ -197,6 +204,137 @@ def _fingerprint(tx_date: Optional[date], amount: Optional[float], currency_code
     return hashlib.sha256(base.encode("utf-8")).hexdigest()
 
 
+def _merchant_key(value: Optional[str]) -> str:
+    text = _normalize_text(value)
+    text = re.sub(r"[^\w\u4e00-\u9fff]+", " ", text)
+    return re.sub(r"\s+", " ", text).strip()[:160]
+
+
+async def _load_active_merchant_rules(db: AsyncSession, family_id: int) -> dict[str, ExpenseMerchantRule]:
+    result = await db.execute(
+        select(ExpenseMerchantRule).where(
+            ExpenseMerchantRule.family_id == family_id,
+            ExpenseMerchantRule.is_active == True,
+        )
+    )
+    return {rule.merchant_key: rule for rule in result.scalars().all() if rule.merchant_key}
+
+
+def _rule_for_text(text: str, rules: dict[str, ExpenseMerchantRule]) -> Optional[ExpenseMerchantRule]:
+    key = _merchant_key(text)
+    if not key:
+        return None
+    if key in rules:
+        return rules[key]
+    for merchant_key, rule in rules.items():
+        if len(merchant_key) >= 3 and (merchant_key in key or key in merchant_key):
+            return rule
+    return None
+
+
+async def _load_active_ignore_rules(db: AsyncSession, family_id: int) -> dict[str, ExpenseImportIgnoreRule]:
+    result = await db.execute(
+        select(ExpenseImportIgnoreRule).where(
+            ExpenseImportIgnoreRule.family_id == family_id,
+            ExpenseImportIgnoreRule.is_active == True,
+        )
+    )
+    return {rule.merchant_key: rule for rule in result.scalars().all() if rule.merchant_key}
+
+
+def _ignore_rule_for_text(text: str, rules: dict[str, ExpenseImportIgnoreRule]) -> Optional[ExpenseImportIgnoreRule]:
+    key = _merchant_key(text)
+    if not key:
+        return None
+    if key in rules:
+        return rules[key]
+    for merchant_key, rule in rules.items():
+        if len(merchant_key) >= 3 and (merchant_key in key or key in merchant_key):
+            return rule
+    return None
+
+
+async def _learn_ignore_rule(
+    db: AsyncSession,
+    *,
+    family_id: int,
+    merchant: Optional[str],
+    description: Optional[str],
+    created_by: int,
+    reason: Optional[str] = None,
+) -> Optional[ExpenseImportIgnoreRule]:
+    display = (merchant or description or "").strip()[:255]
+    key = _merchant_key(display)
+    if not key:
+        return None
+    rule = await db.scalar(
+        select(ExpenseImportIgnoreRule).where(
+            ExpenseImportIgnoreRule.family_id == family_id,
+            ExpenseImportIgnoreRule.merchant_key == key,
+        )
+    )
+    if rule:
+        rule.display_merchant = display or rule.display_merchant
+        rule.reason = reason or rule.reason
+        rule.is_active = True
+        rule.match_count = int(rule.match_count or 0) + 1
+        rule.updated_at = datetime.utcnow()
+        return rule
+    rule = ExpenseImportIgnoreRule(
+        family_id=family_id,
+        merchant_key=key,
+        display_merchant=display or key,
+        reason=reason,
+        is_active=True,
+        match_count=1,
+        created_by=created_by,
+    )
+    db.add(rule)
+    return rule
+
+
+async def _learn_merchant_rule(
+    db: AsyncSession,
+    *,
+    family_id: int,
+    merchant: Optional[str],
+    description: Optional[str],
+    category_id: int,
+    user_id: int,
+    created_by: int,
+) -> None:
+    display = (merchant or description or "").strip()[:255]
+    key = _merchant_key(display)
+    if not key:
+        return
+    rule = await db.scalar(
+        select(ExpenseMerchantRule).where(
+            ExpenseMerchantRule.family_id == family_id,
+            ExpenseMerchantRule.merchant_key == key,
+        )
+    )
+    if rule:
+        rule.display_merchant = display or rule.display_merchant
+        rule.category_id = category_id
+        rule.user_id = user_id
+        rule.is_active = True
+        rule.confidence = 0.95
+        rule.match_count = int(rule.match_count or 0) + 1
+        rule.updated_at = datetime.utcnow()
+        return
+    db.add(ExpenseMerchantRule(
+        family_id=family_id,
+        merchant_key=key,
+        display_merchant=display or key,
+        category_id=category_id,
+        user_id=user_id,
+        is_active=True,
+        confidence=0.95,
+        match_count=1,
+        created_by=created_by,
+    ))
+
+
 def _csv_dict_rows(content: bytes) -> list[dict[str, Any]]:
     for encoding in ("utf-8-sig", "gb18030", "utf-16"):
         try:
@@ -299,13 +437,13 @@ def _suggest_source(filename: str, source: str) -> str:
     return "bank"
 
 
-async def _load_category_suggestions(db: AsyncSession, family_id: int) -> tuple[dict[str, int], Optional[int]]:
+async def _load_category_suggestions(db: AsyncSession, family_id: int) -> tuple[dict[str, int], Optional[int], list[ExpenseCategory]]:
     await seed_expense_categories(db, family_id)
     result = await db.execute(select(ExpenseCategory).where(ExpenseCategory.family_id == family_id))
     categories = result.scalars().all()
     by_name = {c.name: c.id for c in categories}
     fallback = by_name.get("其他") or (categories[0].id if categories else None)
-    return by_name, fallback
+    return by_name, fallback, categories
 
 
 def _suggest_category_id(text: str, by_name: dict[str, int], fallback: Optional[int], provider_category: Optional[str] = None) -> Optional[int]:
@@ -354,7 +492,38 @@ async def _existing_duplicate_id(
     return None
 
 
+def _batch_current_counts(batch: ExpenseImportBatch) -> tuple[int, int, int, int, int]:
+    rows = list(batch.rows or [])
+    if not rows:
+        return batch.valid_rows, batch.duplicate_rows, batch.error_rows, batch.imported_rows, 0
+    pending_rows = [row for row in rows if row.status == "pending"]
+    ready_count = len([row for row in pending_rows if row.duplicate_status == "none" and not row.error_message])
+    duplicate_count = len([row for row in pending_rows if row.duplicate_status != "none"])
+    error_count = len([row for row in rows if row.status == "error" or (row.status == "pending" and row.error_message)])
+    imported_count = len([row for row in rows if row.status == "imported"])
+    ignored_count = len([row for row in rows if row.status in {"ignored", "skipped"}])
+    return ready_count, duplicate_count, error_count, imported_count, ignored_count
+
+
+async def _refresh_batch_progress(db: AsyncSession, batch: ExpenseImportBatch) -> None:
+    ready_count, duplicate_count, error_count, imported_count, ignored_count = _batch_current_counts(batch)
+    unresolved_count = ready_count + duplicate_count + error_count
+    batch.valid_rows = ready_count
+    batch.duplicate_rows = duplicate_count
+    batch.error_rows = error_count
+    batch.imported_rows = imported_count
+    if unresolved_count == 0:
+        batch.status = "imported" if imported_count > 0 else "skipped"
+        batch.imported_at = batch.imported_at or datetime.utcnow()
+    elif imported_count > 0 or ignored_count > 0:
+        batch.status = "partial"
+    else:
+        batch.status = "pending"
+    await db.flush()
+
+
 def _batch_summary_response(batch: ExpenseImportBatch) -> ExpenseImportBatchResponse:
+    ready_count, duplicate_count, error_count, imported_count, _ignored_count = _batch_current_counts(batch)
     return ExpenseImportBatchResponse(
         id=batch.id,
         family_id=batch.family_id,
@@ -364,10 +533,10 @@ def _batch_summary_response(batch: ExpenseImportBatch) -> ExpenseImportBatchResp
         file_type=batch.file_type,
         status=batch.status,
         total_rows=batch.total_rows,
-        valid_rows=batch.valid_rows,
-        duplicate_rows=batch.duplicate_rows,
-        error_rows=batch.error_rows,
-        imported_rows=batch.imported_rows,
+        valid_rows=ready_count,
+        duplicate_rows=duplicate_count,
+        error_rows=error_count,
+        imported_rows=imported_count,
         created_at=batch.created_at,
         imported_at=batch.imported_at,
         rows=None,
@@ -393,11 +562,95 @@ async def list_import_batches(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="You are not in a family")
     result = await db.execute(
         select(ExpenseImportBatch)
+        .options(selectinload(ExpenseImportBatch.rows))
         .where(ExpenseImportBatch.family_id == current_user.family_id)
         .order_by(ExpenseImportBatch.created_at.desc())
         .limit(limit)
     )
     return SuccessResponse(data=[_batch_summary_response(b) for b in result.scalars().all()], message="获取成功")
+
+
+@router.get("/pending/review", response_model=SuccessResponse[ExpenseImportPendingResponse])
+async def list_pending_review_rows(
+    limit: int = Query(100, ge=1, le=300),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    if not current_user.family_id:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="You are not in a family")
+    result = await db.execute(
+        select(ExpenseImportRow)
+        .join(ExpenseImportBatch, ExpenseImportRow.batch_id == ExpenseImportBatch.id)
+        .where(
+            ExpenseImportBatch.family_id == current_user.family_id,
+            ExpenseImportRow.status == "pending",
+        )
+        .order_by(ExpenseImportRow.created_at.desc(), ExpenseImportRow.row_index.asc())
+        .limit(limit)
+    )
+    rows = result.scalars().all()
+    batch_ids = sorted({row.batch_id for row in rows})
+    batches: list[ExpenseImportBatch] = []
+    if batch_ids:
+        batch_result = await db.execute(
+            select(ExpenseImportBatch)
+            .options(selectinload(ExpenseImportBatch.rows))
+            .where(ExpenseImportBatch.id.in_(batch_ids), ExpenseImportBatch.family_id == current_user.family_id)
+            .order_by(ExpenseImportBatch.created_at.desc())
+        )
+        batches = list(batch_result.scalars().all())
+    return SuccessResponse(
+        data=ExpenseImportPendingResponse(
+            batches=[_batch_summary_response(batch) for batch in batches],
+            rows=[ExpenseImportRowResponse.model_validate(row) for row in rows],
+        ),
+        message="获取成功",
+    )
+
+
+@router.get("/merchant-rules", response_model=SuccessResponse[list[ExpenseMerchantRuleResponse]])
+async def list_merchant_rules(
+    include_disabled: bool = False,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    if not current_user.family_id:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="You are not in a family")
+    query = select(ExpenseMerchantRule).where(ExpenseMerchantRule.family_id == current_user.family_id)
+    if not include_disabled:
+        query = query.where(ExpenseMerchantRule.is_active == True)
+    query = query.order_by(ExpenseMerchantRule.updated_at.desc())
+    result = await db.execute(query)
+    return SuccessResponse(data=[ExpenseMerchantRuleResponse.model_validate(rule) for rule in result.scalars().all()], message="获取成功")
+
+
+@router.patch("/merchant-rules/{rule_id}", response_model=SuccessResponse[ExpenseMerchantRuleResponse])
+async def update_merchant_rule(
+    rule_id: int,
+    payload: ExpenseMerchantRuleUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    if not current_user.family_id:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="You are not in a family")
+    rule = await db.scalar(select(ExpenseMerchantRule).where(ExpenseMerchantRule.id == rule_id, ExpenseMerchantRule.family_id == current_user.family_id))
+    if not rule:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="商户规则不存在")
+    if payload.category_id is not None:
+        category_exists = await db.scalar(select(exists().where(ExpenseCategory.id == payload.category_id, ExpenseCategory.family_id == current_user.family_id)))
+        if not category_exists:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="分类不存在")
+        rule.category_id = payload.category_id
+    if payload.user_id is not None:
+        user_exists = await db.scalar(select(exists().where(User.id == payload.user_id, User.family_id == current_user.family_id)))
+        if not user_exists:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="付款人不存在")
+        rule.user_id = payload.user_id
+    if payload.is_active is not None:
+        rule.is_active = payload.is_active
+    rule.updated_at = datetime.utcnow()
+    await db.flush()
+    return SuccessResponse(data=ExpenseMerchantRuleResponse.model_validate(rule), message="规则已更新")
 
 
 @router.get("/{batch_id}", response_model=SuccessResponse[ExpenseImportBatchResponse])
@@ -419,6 +672,115 @@ async def get_import_batch(
     return SuccessResponse(data=_batch_response(batch), message="获取成功")
 
 
+@router.post("/{batch_id}/rollback", response_model=SuccessResponse[dict[str, int]])
+async def rollback_import_batch(
+    batch_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Rollback expenses created by one import/sync batch.
+
+    Only linked expenses from this batch are deleted. Manual expenses that happen
+    to share date/amount/description are never touched.
+    """
+    if not current_user.family_id:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="You are not in a family")
+
+    result = await db.execute(
+        select(ExpenseImportBatch)
+        .options(selectinload(ExpenseImportBatch.rows))
+        .where(ExpenseImportBatch.id == batch_id, ExpenseImportBatch.family_id == current_user.family_id)
+    )
+    batch = result.scalar_one_or_none()
+    if not batch:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="导入批次不存在")
+
+    imported_rows = [row for row in (batch.rows or []) if row.status == "imported" and row.expense_id is not None]
+    if not imported_rows:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="该批次没有可撤销的入账记录")
+
+    expense_ids = sorted({int(row.expense_id) for row in imported_rows if row.expense_id is not None})
+    result = await db.execute(
+        select(Expense).where(Expense.id.in_(expense_ids), Expense.family_id == current_user.family_id)
+    )
+    expenses = {int(expense.id): expense for expense in result.scalars().all()}
+
+    deleted_expenses = 0
+    for row in imported_rows:
+        expense = expenses.get(int(row.expense_id)) if row.expense_id is not None else None
+        if expense:
+            if getattr(expense, "split_only", False):
+                await delete_split_only_allocations(db, int(expense.id))
+            await delete_expense_diamond_spends(db, int(expense.id))
+            await db.delete(expense)
+            deleted_expenses += 1
+        row.status = "rolled_back"
+        row.expense_id = None
+        row.needs_review = False
+
+    await db.flush()
+    batch.imported_rows = await db.scalar(
+        select(func.count()).select_from(ExpenseImportRow).where(
+            ExpenseImportRow.batch_id == batch.id,
+            ExpenseImportRow.status == "imported",
+        )
+    ) or 0
+    batch.status = "rolled_back" if batch.imported_rows == 0 else "partial"
+    if batch.imported_rows == 0:
+        batch.imported_at = None
+    await invalidate_family_expense_cache(current_user.family_id)
+
+    return SuccessResponse(
+        data={"batch_id": batch_id, "rolled_back_rows": len(imported_rows), "deleted_expenses": deleted_expenses},
+        message="本批次入账已撤销",
+    )
+
+
+@router.delete("/{batch_id}", response_model=SuccessResponse[dict[str, int]])
+async def delete_import_batch(
+    batch_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Delete an unconfirmed import/sync batch and its parsed rows.
+
+    This intentionally refuses to remove batches that already created real
+    expenses. Use the expense deletion flow for posted ledger records so stats,
+    splits, and diamond spends remain consistent.
+    """
+    if not current_user.family_id:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="You are not in a family")
+
+    result = await db.execute(
+        select(ExpenseImportBatch)
+        .options(selectinload(ExpenseImportBatch.rows))
+        .where(ExpenseImportBatch.id == batch_id, ExpenseImportBatch.family_id == current_user.family_id)
+    )
+    batch = result.scalar_one_or_none()
+    if not batch:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="导入批次不存在")
+
+    posted_rows = [row for row in (batch.rows or []) if row.status == "imported" or row.expense_id is not None]
+    if posted_rows or batch.imported_rows > 0:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="该批次已有正式入账记录，不能直接删除导入记录；如需撤销，请先在支出列表删除对应支出。",
+        )
+
+    deleted_rows = len(batch.rows or [])
+    log_result = await db.execute(
+        select(ExpenseSyncLog).where(
+            ExpenseSyncLog.family_id == current_user.family_id,
+            ExpenseSyncLog.batch_id == batch_id,
+        )
+    )
+    for log in log_result.scalars().all():
+        log.batch_id = None
+    await db.delete(batch)
+    await db.flush()
+    return SuccessResponse(data={"deleted_batch_id": batch_id, "deleted_rows": deleted_rows}, message="导入记录已删除")
+
+
 @router.post("/upload", response_model=SuccessResponse[ExpenseImportBatchResponse])
 async def upload_import_file(
     file: UploadFile = File(...),
@@ -438,9 +800,11 @@ async def upload_import_file(
     if not parsed_rows:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="没有识别到账单明细")
 
-    by_category_name, fallback_category_id = await _load_category_suggestions(db, current_user.family_id)
+    by_category_name, fallback_category_id, all_categories = await _load_category_suggestions(db, current_user.family_id)
     members_result = await db.execute(select(User).where(User.family_id == current_user.family_id))
     members = members_result.scalars().all()
+    merchant_rules = await _load_active_merchant_rules(db, current_user.family_id)
+    accounting_ai = AccountingAiService()
 
     batch = ExpenseImportBatch(
         family_id=current_user.family_id,
@@ -496,6 +860,24 @@ async def upload_import_file(
         if duplicate_status != "none":
             duplicate_rows += 1
 
+        matched_rule = _rule_for_text(display_text, merchant_rules)
+        suggested_category_id = matched_rule.category_id if matched_rule else _suggest_category_id(display_text, by_category_name, fallback_category_id, provider_category)
+        suggested_user_id = matched_rule.user_id if matched_rule and matched_rule.user_id else _suggest_user_id(display_text, members)
+        suggestion_source = "merchant_rule" if matched_rule else ("provider" if provider_category else "keyword")
+        suggestion_confidence = 0.95 if matched_rule else (0.72 if provider_category else 0.60)
+        if error is None and not matched_rule and accounting_ai.is_configured:
+            ai_suggestion = await accounting_ai.suggest_category(
+                merchant=merchant,
+                description=description,
+                provider_category=provider_category,
+                categories=all_categories,
+            )
+            if ai_suggestion and ai_suggestion.category_id:
+                suggested_category_id = ai_suggestion.category_id
+                suggestion_confidence = max(suggestion_confidence, ai_suggestion.confidence)
+                suggestion_source = "ai"
+        needs_review = True
+
         db.add(ExpenseImportRow(
             batch_id=batch.id,
             row_index=idx,
@@ -507,8 +889,11 @@ async def upload_import_file(
             merchant=(merchant or description or "")[:255],
             external_id=(external_id or None),
             fingerprint=fingerprint,
-            suggested_category_id=_suggest_category_id(display_text, by_category_name, fallback_category_id, provider_category),
-            suggested_user_id=_suggest_user_id(display_text, members),
+            suggested_category_id=suggested_category_id,
+            suggested_user_id=suggested_user_id,
+            suggestion_source=suggestion_source,
+            suggestion_confidence=suggestion_confidence,
+            needs_review=needs_review,
             duplicate_status=duplicate_status,
             duplicate_expense_id=duplicate_expense_id,
             error_message=error,
@@ -526,6 +911,137 @@ async def upload_import_file(
     )
     batch = result.scalar_one()
     return SuccessResponse(data=_batch_response(batch), message="账单解析完成，请预览确认后入账")
+
+
+
+
+def _smart_review_reason(row: ExpenseImportRow) -> str:
+    source = row.suggestion_source or "fallback"
+    merchant = row.merchant or row.description or f"第 {row.row_index} 行"
+    if source == "merchant_rule":
+        return f"命中已确认商户规则：{merchant}"
+    if source == "ai":
+        return f"AI 根据商户/备注给出高置信分类：{merchant}"
+    if source == "provider":
+        return f"账单来源自带分类可复用：{merchant}"
+    if source == "keyword":
+        return f"关键词匹配到家庭分类：{merchant}"
+    return f"使用默认分类建议：{merchant}"
+
+
+def _smart_review_response(batch: ExpenseImportBatch) -> ExpenseImportSmartReviewResponse:
+    rows = list(batch.rows or [])
+    auto_rows = [
+        row for row in rows
+        if row.status == "pending"
+        and not row.error_message
+        and row.duplicate_status == "none"
+        and row.suggested_category_id is not None
+        and float(row.suggestion_confidence or 0) >= 0.85
+    ]
+    items = [
+        ExpenseImportSmartReviewItem(
+            row_id=row.id,
+            confidence=round(float(row.suggestion_confidence or 0), 2),
+            source=row.suggestion_source or "fallback",
+            reason=_smart_review_reason(row),
+        )
+        for row in auto_rows
+    ]
+
+    grouped: dict[str, dict[str, Any]] = {}
+    for row in auto_rows:
+        merchant = (row.merchant or row.description or "未命名商户").strip()[:255]
+        key = _merchant_key(merchant) or merchant
+        entry = grouped.setdefault(key, {
+            "merchant": merchant,
+            "count": 0,
+            "total_amount": 0.0,
+            "category_id": row.suggested_category_id,
+            "user_id": row.suggested_user_id,
+            "source": row.suggestion_source or "fallback",
+            "confidence": 0.0,
+        })
+        entry["count"] += 1
+        entry["total_amount"] += float(row.amount or 0)
+        entry["confidence"] = max(float(entry["confidence"]), float(row.suggestion_confidence or 0))
+
+    merchant_groups = [
+        ExpenseImportMerchantGroup(
+            merchant=value["merchant"],
+            count=value["count"],
+            total_amount=round(value["total_amount"], 2),
+            category_id=value["category_id"],
+            user_id=value["user_id"],
+            source=value["source"],
+            confidence=round(float(value["confidence"]), 2),
+        )
+        for value in sorted(grouped.values(), key=lambda item: (-item["count"], item["merchant"]))[:12]
+    ]
+    auto_total = round(sum(float(row.amount or 0) for row in auto_rows), 2)
+    duplicate_count = len([row for row in rows if row.duplicate_status != "none" and row.status == "pending"])
+    error_count = len([row for row in rows if row.error_message or row.status == "error"])
+    summary = f"可一键确认 {len(auto_rows)} 条高置信账单，合计 {auto_total:.2f}；疑似重复 {duplicate_count} 条，错误/需处理 {error_count} 条。"
+    return ExpenseImportSmartReviewResponse(
+        auto_confirmable_count=len(auto_rows),
+        auto_confirmable_total=auto_total,
+        duplicate_count=duplicate_count,
+        error_count=error_count,
+        items=items,
+        merchant_groups=merchant_groups,
+        summary=summary,
+    )
+
+
+@router.get("/{batch_id}/smart-review", response_model=SuccessResponse[ExpenseImportSmartReviewResponse])
+async def get_import_smart_review(
+    batch_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    if not current_user.family_id:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="You are not in a family")
+    batch_result = await db.execute(
+        select(ExpenseImportBatch)
+        .options(selectinload(ExpenseImportBatch.rows))
+        .where(ExpenseImportBatch.id == batch_id, ExpenseImportBatch.family_id == current_user.family_id)
+    )
+    batch = batch_result.scalar_one_or_none()
+    if not batch:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="导入批次不存在")
+    return SuccessResponse(data=_smart_review_response(batch), message="智能审核完成")
+
+
+@router.post("/{batch_id}/rows/{row_id}/ignore", response_model=SuccessResponse[ExpenseImportRowResponse])
+async def ignore_import_row(
+    batch_id: int,
+    row_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    if not current_user.family_id:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="You are not in a family")
+    batch = await db.scalar(
+        select(ExpenseImportBatch)
+        .options(selectinload(ExpenseImportBatch.rows))
+        .where(
+            ExpenseImportBatch.id == batch_id,
+            ExpenseImportBatch.family_id == current_user.family_id,
+        )
+    )
+    if not batch:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="导入批次不存在")
+    row = await db.scalar(select(ExpenseImportRow).where(ExpenseImportRow.id == row_id, ExpenseImportRow.batch_id == batch_id))
+    if not row:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="导入记录不存在")
+    if row.status == "imported":
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="已入账记录不能忽略")
+
+    row.status = "ignored"
+    row.needs_review = False
+    row.error_message = row.error_message or "已手动忽略"
+    await _refresh_batch_progress(db, batch)
+    return SuccessResponse(data=ExpenseImportRowResponse.model_validate(row), message="已手动忽略")
 
 
 @router.post("/{batch_id}/confirm", response_model=SuccessResponse[ExpenseImportConfirmResponse])
@@ -621,23 +1137,57 @@ async def confirm_import_batch(
         )
         db.add(expense)
         await db.flush()
+
+        split_user_ids = sorted({int(user_id) for user_id in (item.split_user_ids or [])})
+        if split_user_ids:
+            split_users_result = await db.execute(
+                select(User.id).where(User.id.in_(split_user_ids), User.family_id == current_user.family_id)
+            )
+            valid_split_ids = {int(row_id) for row_id in split_users_result.scalars().all()}
+            invalid_split_ids = sorted(set(split_user_ids) - valid_split_ids)
+            if invalid_split_ids:
+                errors.append(f"第 {row.row_index} 行均摊成员不存在或不在家庭中: {invalid_split_ids}")
+                await db.delete(expense)
+                continue
+            share_amount = round(float(amount) / len(split_user_ids), 2)
+            remainder = round(float(amount) - share_amount * len(split_user_ids), 2)
+            for split_index, split_user_id in enumerate(split_user_ids):
+                db.add(ExpenseSplit(
+                    expense_id=expense.id,
+                    user_id=split_user_id,
+                    share_amount=round(share_amount + (remainder if split_index == 0 else 0), 2),
+                    share_percentage=round(100 / len(split_user_ids), 2),
+                ))
+            await db.flush()
+
         await rebuild_expense_diamond_spends(db, expense)
         if expense.split_only:
             await sync_split_only_allocations(db, expense.id)
         row.status = "imported"
         row.expense_id = expense.id
+        row.transaction_date = tx_date
+        row.amount = round(float(amount), 2)
+        row.currency_code = currency.code.upper()
+        row.description = description[:255]
+        row.suggested_category_id = category.id
+        row.suggested_user_id = payer_id
+        row.raw_data = {**(row.raw_data or {}), "split_user_ids": split_user_ids}
+        row.needs_review = False
+        await _learn_merchant_rule(
+            db,
+            family_id=current_user.family_id,
+            merchant=row.merchant,
+            description=description,
+            category_id=category.id,
+            user_id=payer_id,
+            created_by=current_user.id,
+        )
         imported_ids.append(expense.id)
 
     await db.flush()
-    batch.imported_rows = await db.scalar(
-        select(func.count()).select_from(ExpenseImportRow).where(
-            ExpenseImportRow.batch_id == batch.id,
-            ExpenseImportRow.status == "imported",
-        )
-    ) or 0
-    if batch.imported_rows > 0:
-        batch.status = "imported" if batch.imported_rows >= batch.valid_rows - batch.duplicate_rows else "partial"
-        batch.imported_at = datetime.utcnow()
+    await _refresh_batch_progress(db, batch)
+    if imported_ids:
+        batch.imported_at = batch.imported_at or datetime.utcnow()
         await invalidate_family_expense_cache(current_user.family_id)
 
     response = ExpenseImportConfirmResponse(
